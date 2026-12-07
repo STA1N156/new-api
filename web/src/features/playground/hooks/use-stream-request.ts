@@ -135,6 +135,13 @@ export function createStreamRequestController(
       }
 
       try {
+        if (data.includes('"error"')) {
+          const { errorCode, errorMessage } = parseStreamErrorDetails(data)
+          if (errorCode) {
+            handleError(errorMessage, errorCode)
+            return
+          }
+        }
         const updates = parseStreamMessageUpdates(data)
 
         for (const update of updates) {

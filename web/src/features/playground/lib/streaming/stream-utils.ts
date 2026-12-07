@@ -31,7 +31,7 @@ export type StreamMessageUpdate = {
 
 type StreamErrorPayload = {
   error?: {
-    code?: string
+    code?: string | number
     message?: string
   }
 }
@@ -55,9 +55,10 @@ export function parseStreamErrorDetails(data?: string): StreamErrorDetails {
       return { errorMessage: fallbackMessage }
     }
 
+    const code = parsed.error.code?.toString()
     return {
-      errorCode: parsed.error.code || undefined,
-      errorMessage: parsed.error.message || fallbackMessage,
+      errorCode: code || undefined,
+      errorMessage: parsed.error.message || code || fallbackMessage,
     }
   } catch {
     return { errorMessage: fallbackMessage }

@@ -38,7 +38,7 @@ it('saves a broadcast and allows clearing its content to stop it', async () => {
   )
   try {
     fireEvent.change(screen.getByRole('textbox'), {
-      target: { value: '  双十一活动通知  ' },
+      target: { value: '  系统维护通知  ' },
     })
     fireEvent.click(
       screen.getByRole('button', { name: 'Save scrolling announcement' })
@@ -46,12 +46,12 @@ it('saves a broadcast and allows clearing its content to stop it', async () => {
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith('/api/option/', {
         key: 'console_setting.scrolling_announcement',
-        value: '双十一活动通知',
+        value: '系统维护通知',
       })
     )
     page.rerender(
       <QueryClientProvider client={client}>
-        <ScrollingAnnouncementSection defaultValue='双十一活动通知' />
+        <ScrollingAnnouncementSection defaultValue='系统维护通知' />
       </QueryClientProvider>
     )
     await waitFor(() => expect(screen.getByRole('button')).toBeDisabled())

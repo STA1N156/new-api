@@ -3,7 +3,6 @@ package model
 import (
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
@@ -185,10 +184,9 @@ func TestRedeemConcurrentSingleSuccess(t *testing.T) {
 func TestRedeemSubscriptionUsesSavedPriceAndCreditsBenefitsOnce(t *testing.T) {
 	inviter, user := setupInvitationTest(t)
 	require.NoError(t, DB.AutoMigrate(&Redemption{}))
-	oldPrice, oldNow := operation_setting.Price, bakingNow
+	oldPrice := operation_setting.Price
 	operation_setting.Price = 1
-	bakingNow = func() time.Time { return bakingStart.Add(time.Hour) }
-	t.Cleanup(func() { operation_setting.Price = oldPrice; bakingNow = oldNow })
+	t.Cleanup(func() { operation_setting.Price = oldPrice })
 	plan := SubscriptionPlan{
 		Title: "兑换周卡", Enabled: true, PriceAmount: 10,
 		DurationUnit: "day", DurationValue: 7, TotalAmount: 500000,
@@ -223,9 +221,6 @@ func TestRedeemSubscriptionUsesSavedPriceAndCreditsBenefitsOnce(t *testing.T) {
 	assert.Zero(t, user.Quota)
 	require.NoError(t, DB.First(&inviter, inviter.Id).Error)
 	assert.EqualValues(t, 400000, inviter.AffTopUpQuota)
-	state, err := GetBakingState(user.Id)
-	require.NoError(t, err)
-	assert.Equal(t, float64(100), state.CreditedCookies)
 	require.NoError(t, DB.First(&code, code.Id).Error)
 	assert.Equal(t, common.RedemptionCodeStatusUsed, code.Status)
 	assert.Zero(t, code.Quota)

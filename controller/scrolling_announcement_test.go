@@ -19,7 +19,7 @@ func TestScrollingAnnouncementStatusIndependentFromTimeline(t *testing.T) {
 	original := *settings
 	t.Cleanup(func() { *settings = original })
 	settings.AnnouncementsEnabled = false
-	for _, content := range []string{"双十一活动通知", ""} {
+	for _, content := range []string{"系统维护通知", ""} {
 		settings.ScrollingAnnouncement = content
 		response := httptest.NewRecorder()
 		context, _ := gin.CreateTestContext(response)

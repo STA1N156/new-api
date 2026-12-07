@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm"
 )
 
-const statisticsCacheSeconds = 20
+const statisticsCacheSeconds = 15
 
 type statisticsCacheKey struct {
 	db, logs *gorm.DB

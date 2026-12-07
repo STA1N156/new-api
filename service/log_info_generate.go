@@ -156,6 +156,9 @@ func appendStreamStatus(relayInfo *relaycommon.RelayInfo, other map[string]inter
 		streamInfo["errors"] = messages
 	}
 	other["stream_status"] = streamInfo
+	if status == "error" && relayInfo.ChannelMeta != nil && relayInfo.ChannelSetting.HideOriginalError {
+		other["hide_original_error"] = true
+	}
 }
 
 func appendBillingInfo(relayInfo *relaycommon.RelayInfo, other map[string]interface{}) {

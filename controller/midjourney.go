@@ -315,6 +315,7 @@ func GetUserMidjourney(c *gin.Context) {
 	}
 
 	items := model.GetAllUserTask(userId, pageInfo.GetStartIdx(), pageInfo.GetPageSize(), queryParams)
+	model.RedactMidjourneyErrorsForUser(items...)
 	total := model.CountAllUserTask(userId, queryParams)
 
 	if setting.MjForwardUrlEnabled {

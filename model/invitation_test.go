@@ -163,20 +163,32 @@ func TestInvitationLargeCreditDoesNotOverflowPercentage(t *testing.T) {
 	assert.EqualValues(t, 160000000000000000, inviter.AffTopUpQuota)
 }
 
-func TestInvitationPreviouslyCompletedFivePercentRewardIsNotRecalculated(t *testing.T) {
+func TestInvitationPreviouslyCompletedEightPercentRewardIsNotRecalculated(t *testing.T) {
 	inviter, invitee := setupInvitationTest(t)
-	require.NoError(t, DB.Model(&inviter).Updates(map[string]interface{}{"aff_quota": 50700, "aff_history": 51000, "aff_topup_quota": 50000}).Error)
+	require.NoError(t, DB.Model(&inviter).Updates(map[string]interface{}{"quota": 30000, "aff_quota": 50700, "aff_history": 81000, "aff_topup_quota": 80000}).Error)
 	require.NoError(t, DB.Model(&invitee).Update("quota", 1000000).Error)
-	order := TopUp{UserId: invitee.Id, TradeNo: "legacy-five-percent", Amount: 2, PaymentProvider: PaymentProviderEpay, Status: common.TopUpStatusSuccess, RewardInviterId: inviter.Id, RewardQuota: 50000}
+	order := TopUp{UserId: invitee.Id, TradeNo: "legacy-eight-percent", Amount: 2, PaymentProvider: PaymentProviderEpay, Status: common.TopUpStatusSuccess, RewardInviterId: inviter.Id, RewardQuota: 80000}
 	require.NoError(t, order.Insert())
 	require.NoError(t, ManualCompleteTopUp(order.TradeNo, ""))
 	require.NoError(t, DB.First(&inviter, inviter.Id).Error)
 	require.NoError(t, DB.First(&invitee, invitee.Id).Error)
+	assert.EqualValues(t, 30000, inviter.Quota)
 	assert.EqualValues(t, 50700, inviter.AffQuota)
-	assert.EqualValues(t, 51000, inviter.AffHistoryQuota)
-	assert.EqualValues(t, 50000, inviter.AffTopUpQuota)
+	assert.EqualValues(t, 81000, inviter.AffHistoryQuota)
+	assert.EqualValues(t, 80000, inviter.AffTopUpQuota)
 	assert.Equal(t, 1000000, invitee.Quota)
-	assert.Equal(t, 50000, GetTopUpByTradeNo(order.TradeNo).RewardQuota)
+	assert.Equal(t, 80000, GetTopUpByTradeNo(order.TradeNo).RewardQuota)
+
+	// The same existing invitee earns the new rate only on their next payment.
+	newOrder := TopUp{UserId: invitee.Id, TradeNo: "new-eight-percent", Amount: 2, PaymentProvider: PaymentProviderEpay, Status: common.TopUpStatusPending}
+	require.NoError(t, newOrder.Insert())
+	require.NoError(t, ManualCompleteTopUp(newOrder.TradeNo, ""))
+	require.NoError(t, DB.First(&inviter, inviter.Id).Error)
+	assert.EqualValues(t, 30000, inviter.Quota)
+	assert.EqualValues(t, 130700, inviter.AffQuota)
+	assert.EqualValues(t, 161000, inviter.AffHistoryQuota)
+	assert.EqualValues(t, 160000, inviter.AffTopUpQuota)
+	assert.Equal(t, 80000, GetTopUpByTradeNo(newOrder.TradeNo).RewardQuota)
 }
 
 func TestInvitationTransferRejectsWalletOverflow(t *testing.T) {

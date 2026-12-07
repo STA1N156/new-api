@@ -8,7 +8,6 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
-	"github.com/shopspring/decimal"
 
 	"gorm.io/gorm"
 )
@@ -241,7 +240,7 @@ func Redeem(key string, userId int) (*RedemptionResult, error) {
 			if err := creditInvitationReward(tx, redemption, userId, quota); err != nil {
 				return err
 			}
-			return creditBakingCookies(tx, userId, fmt.Sprintf("redemption:%d", redemption.Id), decimal.NewFromFloat(redemption.SubscriptionPrice).Mul(decimal.NewFromInt(10)), bakingNow())
+			return nil
 		}
 		if err := creditUserQuota(tx, userId, redemption.Quota, nil); err != nil {
 			return err
@@ -250,7 +249,7 @@ func Redeem(key string, userId int) (*RedemptionResult, error) {
 			return err
 		}
 		redeemed.Quota = redemption.Quota
-		return creditBakingQuota(tx, userId, fmt.Sprintf("redemption:%d", redemption.Id), redemption.Quota)
+		return nil
 	})
 	if err != nil {
 		common.SysError("redemption failed: " + err.Error())

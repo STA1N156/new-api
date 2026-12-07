@@ -1,5 +1,7 @@
 package constant
 
+const GenericChannelErrorMessage = "请求处理失败，请稍后重试。"
+
 const (
 	ChannelTypeUnknown        = 0
 	ChannelTypeOpenAI         = 1

@@ -75,8 +75,9 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	//originalModel := common.GetContextKeyString(c, constant.ContextKeyOriginalModel)
 
 	var (
-		newAPIError *types.NewAPIError
-		ws          *websocket.Conn
+		newAPIError      *types.NewAPIError
+		hideChannelError bool
+		ws               *websocket.Conn
 	)
 
 	if relayFormat == types.RelayFormatOpenAIRealtime {
@@ -92,6 +93,30 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	defer func() {
 		if newAPIError != nil {
 			logger.LogError(c, fmt.Sprintf("relay error: %s", common.LocalLogPreview(newAPIError.Error())))
+			if hideChannelError {
+				status := newAPIError.StatusCode
+				if status < 400 || status > 599 {
+					status = http.StatusBadGateway
+				}
+				payload := gin.H{"error": service.GenericChannelError(status)}
+				if relayFormat == types.RelayFormatClaude || relayFormat == types.RelayFormatOpenAIRealtime {
+					payload["type"] = "error"
+				}
+				if relayFormat == types.RelayFormatOpenAIRealtime {
+					_ = helper.WssObject(c, ws, payload)
+				} else if c.Writer.Written() && strings.HasPrefix(c.Writer.Header().Get("Content-Type"), "text/event-stream") {
+					if relayFormat == types.RelayFormatClaude || relayFormat == types.RelayFormatOpenAIResponses {
+						payload["type"] = "error"
+						_ = helper.ResponseChunkData(c, dto.ResponsesStreamResponse{Type: "error"}, common.MapToJsonStr(payload))
+					} else {
+						_ = helper.ObjectData(c, payload)
+					}
+				} else {
+					c.Header("Content-Type", "application/json; charset=utf-8")
+					c.JSON(status, payload)
+				}
+				return
+			}
 			newAPIError.SetMessage(common.MessageWithRequestId(newAPIError.Error(), requestId))
 			switch relayFormat {
 			case types.RelayFormatOpenAIRealtime:
@@ -192,12 +217,14 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 	relayInfo.LastError = nil
 
 	for ; retryParam.GetRetry() <= common.RetryTimes; retryParam.IncreaseRetry() {
+		hideChannelError = false
 		relayInfo.RetryIndex = retryParam.GetRetry()
 		relayInfo.ResetOutputTiming()
 		channel, channelErr := getChannel(c, relayInfo, retryParam)
 		if channelErr != nil {
 			logger.LogError(c, channelErr.Error())
 			newAPIError = channelErr
+			hideChannelError = types.IsChannelError(channelErr) && service.ChannelHidesOriginalError(c)
 			break
 		}
 		addUsedChannel(c, channel.Id)
@@ -236,6 +263,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 
 		newAPIError = service.NormalizeViolationFeeError(newAPIError)
 		relayInfo.LastError = newAPIError
+		hideChannelError = service.ChannelHidesOriginalError(c)
 
 		processChannelError(c, *types.NewChannelError(channel.Id, channel.Type, channel.Name, channel.ChannelInfo.IsMultiKey, common.GetContextKeyString(c, constant.ContextKeyChannelKey), channel.GetAutoBan()), newAPIError)
 
@@ -386,6 +414,9 @@ func processChannelError(c *gin.Context, channelError types.ChannelError, err *t
 		other["error_type"] = err.GetErrorType()
 		other["error_code"] = err.GetErrorCode()
 		other["status_code"] = err.StatusCode
+		if service.ChannelHidesOriginalError(c) {
+			other["hide_original_error"] = true
+		}
 		other["channel_id"] = channelId
 		other["channel_name"] = c.GetString("channel_name")
 		other["channel_type"] = c.GetInt("channel_type")
@@ -441,13 +472,17 @@ func RelayMidjourney(c *gin.Context) {
 			mjErr.Result = "当前分组负载已饱和，请稍后再试，或升级账户以提升服务质量。"
 			statusCode = http.StatusTooManyRequests
 		}
+		channelId := c.GetInt("channel_id")
+		logger.LogError(c, fmt.Sprintf("relay error (channel #%d, status code %d): %s", channelId, statusCode, fmt.Sprintf("%s %s", mjErr.Description, mjErr.Result)))
+		if service.ChannelHidesOriginalError(c) {
+			c.JSON(statusCode, gin.H{"code": mjErr.Code, "description": constant.GenericChannelErrorMessage})
+			return
+		}
 		c.JSON(statusCode, gin.H{
 			"description": fmt.Sprintf("%s %s", mjErr.Description, mjErr.Result),
 			"type":        "upstream_error",
 			"code":        mjErr.Code,
 		})
-		channelId := c.GetInt("channel_id")
-		logger.LogError(c, fmt.Sprintf("relay error (channel #%d, status code %d): %s", channelId, statusCode, fmt.Sprintf("%s %s", mjErr.Description, mjErr.Result)))
 	}
 }
 
@@ -614,6 +649,10 @@ func RelayTask(c *gin.Context) {
 
 // respondTaskError 统一输出 Task 错误响应（含 429 限流提示改写）
 func respondTaskError(c *gin.Context, taskErr *taskdto.TaskError) {
+	if !taskErr.LocalError && service.ChannelHidesOriginalError(c) {
+		c.JSON(taskErr.StatusCode, service.GenericChannelError(taskErr.StatusCode))
+		return
+	}
 	if taskErr.StatusCode == http.StatusTooManyRequests {
 		taskErr.Message = "当前分组上游负载已饱和，请稍后再试"
 	}

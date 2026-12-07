@@ -22,6 +22,10 @@ import (
 
 // videoProxyError returns a standardized OpenAI-style error response.
 func videoProxyError(c *gin.Context, status int, errType, message string) {
+	if service.ChannelHidesOriginalError(c) {
+		c.JSON(status, gin.H{"error": service.GenericChannelError(status)})
+		return
+	}
 	c.JSON(status, gin.H{
 		"error": gin.H{
 			"message": message,
@@ -67,7 +71,9 @@ func VideoProxy(c *gin.Context) {
 	}
 
 	var videoURL string
-	proxy := channel.GetSetting().Proxy
+	channelSetting := channel.GetSetting()
+	common.SetContextKey(c, constant.ContextKeyChannelSetting, channelSetting)
+	proxy := channelSetting.Proxy
 	client := service.GetSSRFProtectedHTTPClient()
 	if proxy != "" {
 		// 渠道代理路径的连接由代理侧建立，无法做拨号时逐 IP 校验，

@@ -63,8 +63,8 @@ export function Statistics() {
     queryKey: ['daily-statistics', date],
     queryFn: ({ signal }) =>
       getDailyStatistics(days > 1 ? '' : date, signal, days),
-    staleTime: 20000,
-    refetchInterval: !date || days > 1 ? 20000 : false,
+    staleTime: 15000,
+    refetchInterval: !date || days > 1 ? 15000 : false,
     retry: false,
   })
   const today =

@@ -695,10 +695,7 @@ func upsertSubscriptionTopUpTx(tx *gorm.DB, order *SubscriptionOrder) error {
 	if err != nil {
 		return err
 	}
-	if err := creditInvitationReward(tx, &topup, order.UserId, quota); err != nil {
-		return err
-	}
-	return creditBakingSubscription(tx, order)
+	return creditInvitationReward(tx, &topup, order.UserId, quota)
 }
 
 func ExpireSubscriptionOrder(tradeNo string, expectedPaymentProvider string) error {

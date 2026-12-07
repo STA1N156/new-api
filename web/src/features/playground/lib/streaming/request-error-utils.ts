@@ -23,7 +23,8 @@ type RequestErrorLike = {
   response?: {
     data?: {
       error?: {
-        code?: string
+        code?: string | number
+        message?: string
       }
       message?: string
     }
@@ -37,11 +38,14 @@ export type RequestErrorDetails = {
 
 export function parseRequestErrorDetails(error: unknown): RequestErrorDetails {
   const requestError = error as RequestErrorLike
+  const apiError = requestError?.response?.data?.error
+  const code = apiError?.code?.toString()
 
   return {
-    errorCode: requestError?.response?.data?.error?.code || undefined,
+    errorCode: code || undefined,
     errorMessage:
       requestError?.response?.data?.message ||
+      (typeof apiError?.code === 'number' ? apiError.message || code : undefined) ||
       requestError?.message ||
       ERROR_MESSAGES.API_REQUEST_ERROR,
   }

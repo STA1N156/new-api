@@ -1,5 +1,12 @@
 package model
 
+import (
+	"fmt"
+	"net/http"
+
+	"github.com/QuantumNous/new-api/constant"
+)
+
 type Midjourney struct {
 	Id          int    `json:"id"`
 	Code        int    `json:"code"`
@@ -26,6 +33,32 @@ type Midjourney struct {
 
 	TokenId          int `json:"-" gorm:"default:0"`
 	BillingChannelId int `json:"-" gorm:"default:0"`
+}
+
+func RedactMidjourneyErrorsForUser(tasks ...*Midjourney) {
+	hidden := make(map[int]bool)
+	for _, task := range tasks {
+		submitFailed := task.Code != 1 && task.Code != 21 && task.Code != 22
+		if !submitFailed && task.Status != "FAILURE" && task.FailReason == "" {
+			continue
+		}
+		hide, known := hidden[task.ChannelId]
+		if !known {
+			channel, err := CacheGetChannel(task.ChannelId)
+			hide = err != nil || channel.GetSetting().HideOriginalError
+			hidden[task.ChannelId] = hide
+		}
+		if hide {
+			task.Description = constant.GenericChannelErrorMessage
+			task.Properties = ""
+			code := http.StatusBadGateway
+			if submitFailed {
+				code = task.Code
+				task.MjId = ""
+			}
+			task.FailReason = fmt.Sprintf("%d %s", code, constant.GenericChannelErrorMessage)
+		}
+	}
 }
 
 // TaskQueryParams 用于包含所有搜索条件的结构体，可以根据需求添加更多字段

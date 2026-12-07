@@ -25,13 +25,13 @@ func TestDailyStatisticsResultCache(t *testing.T) {
 	require.NoError(t, DB.Create(&Log{UserId: 9138, RequestId: "cached-new", Type: LogTypeConsume, CreatedAt: now.Unix() + 1, Quota: 7}).Error)
 	first.Hours[0].Requests = 999
 	first.PreviousHours[0].Requests = 999
-	cached, err := GetDailyStatistics("", now.Add(19*time.Second), 1)
+	cached, err := GetDailyStatistics("", now.Add(14*time.Second), 1)
 	require.NoError(t, err)
 	require.Equal(t, now.Unix(), cached.AsOf)
 	require.Zero(t, cached.Hours[0].Requests)
 	require.Zero(t, cached.PreviousHours[0].Requests)
 	require.Zero(t, cached.Hours[10].Requests)
-	refreshed, err := GetDailyStatistics("", now.Add(20*time.Second), 1)
+	refreshed, err := GetDailyStatistics("", now.Add(15*time.Second), 1)
 	require.NoError(t, err)
 	require.EqualValues(t, 1, refreshed.Hours[10].Requests)
 	require.EqualValues(t, 7, refreshed.Hours[10].ConsumedQuota)

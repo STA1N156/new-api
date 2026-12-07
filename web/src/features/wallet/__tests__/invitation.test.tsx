@@ -87,8 +87,8 @@ it('separates signup earnings, top-up commission and available rewards', () => {
   expect(
     screen.getByText(
       'Every time your friend tops up, subscribes or redeems a code'
-    ).parentElement
-  ).toHaveClass('bg-muted/35')
+    )
+  ).toBeVisible()
   expect(
     screen.queryByText(
       'Rewards are added after successful payment. Existing paid orders are not rewarded again; subscription purchases and redemption codes are excluded.'

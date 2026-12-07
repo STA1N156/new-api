@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/types"
 
@@ -134,6 +135,18 @@ func formatUserLogs(logs []*Log, startIdx int, canViewResponseModel bool) {
 		var otherMap map[string]interface{}
 		otherMap, _ = common.StrToMap(logs[i].Other)
 		if otherMap != nil {
+			if otherMap["hide_original_error"] == true {
+				if logs[i].Type == LogTypeError {
+					logs[i].Content = fmt.Sprintf("%v %s", otherMap["status_code"], constant.GenericChannelErrorMessage)
+					delete(otherMap, "error_type")
+					delete(otherMap, "error_code")
+				}
+				if stream, ok := otherMap["stream_status"].(map[string]any); ok {
+					stream["end_error"] = constant.GenericChannelErrorMessage
+					delete(stream, "errors")
+				}
+				delete(otherMap, "hide_original_error")
+			}
 			if !canViewResponseModel {
 				delete(otherMap, "response_model_name")
 				delete(otherMap, "response_model_version")

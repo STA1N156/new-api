@@ -46,6 +46,11 @@ func IOCopyBytesGracefully(c *gin.Context, src *http.Response, data []byte) {
 		return
 	}
 
+	if ChannelHidesOriginalError(c) && bytes.HasPrefix(bytes.TrimSpace(data), []byte("{")) {
+		if masked := redactedChannelError(data); masked != nil {
+			data = masked
+		}
+	}
 	body := io.NopCloser(bytes.NewBuffer(data))
 
 	// We shouldn't set the header before we parse the response body, because the parse part may fail.

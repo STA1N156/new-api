@@ -16,13 +16,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { AnnouncementBanner } from '@/components/announcement-banner'
 import { ConfigDrawer } from '@/components/config-drawer'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { NotificationPopover } from '@/components/notification-popover'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { GlobalScrollingAnnouncement } from '@/components/scrolling-announcement'
 import { Search } from '@/components/search'
+import { ThemeSwitch } from '@/components/theme-switch'
 import { useNotifications } from '@/hooks/use-notifications'
 import { useTopNavLinks } from '@/hooks/use-top-nav-links'
 
@@ -113,10 +113,8 @@ export function AppHeader({
   const notifications = useNotifications()
 
   return (
-    <div className='sticky top-0 z-40 shrink-0'>
-      <Header className='h-12'>
-        <SystemBrand variant='inline' />
-
+    <div className='app-bar sticky top-0 z-40 shrink-0'>
+      <Header className='site-bar' brand={<SystemBrand variant='inline' />}>
         {leftContent ? (
           <div className='ms-2 flex items-center'>{leftContent}</div>
         ) : null}
@@ -128,12 +126,12 @@ export function AppHeader({
                 <TopNav links={links} />
               </div>
             )}
-            {showSearch && <Search />}
+            {showSearch && <Search className='app-search' />}
+            {showConfigDrawer && <ConfigDrawer />}
             {showNotifications && (
               <NotificationPopover
                 open={notifications.popoverOpen}
                 onOpenChange={notifications.setPopoverOpen}
-                unreadCount={notifications.unreadCount}
                 activeTab={notifications.activeTab}
                 onTabChange={notifications.setActiveTab}
                 notice={notifications.notice}
@@ -142,18 +140,13 @@ export function AppHeader({
               />
             )}
             <LanguageSwitcher />
-            {showConfigDrawer && <ConfigDrawer />}
+            {showConfigDrawer && <ThemeSwitch />}
+            <div className='bg-border/40 mx-1 hidden h-4 w-px lg:block' />
             {showProfileDropdown && <ProfileDropdown />}
           </div>
         )}
       </Header>
       <GlobalScrollingAnnouncement />
-      {showNotifications && !rightContent && (
-        <AnnouncementBanner
-          count={notifications.pendingAnnouncementCount}
-          onView={notifications.viewAnnouncementBanner}
-        />
-      )}
     </div>
   )
 }

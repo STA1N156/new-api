@@ -29,7 +29,7 @@ func OaiResponsesCompactionHandler(c *gin.Context, resp *http.Response, info *re
 		return nil, types.WithOpenAIError(*oaiError, resp.StatusCode)
 	}
 
-	service.IOCopyBytesGracefully(c, resp, responseBody)
+	service.IOCopyBytesGracefully(c, resp, clientInstructions(responseBody, "instructions", info.PresetSystemPrefix))
 
 	usage := dto.Usage{}
 	if compactResp.Usage != nil {

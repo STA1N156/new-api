@@ -75,23 +75,10 @@ func getCachedDailyStatistics(date, today string, days int, start, end, step int
 	if err != nil {
 		return nil, err
 	}
-	hours, err := getStatisticsBuckets(start, end, step, current.rows)
-	if err != nil {
-		return nil, err
-	}
-	previousHours, err := getStatisticsBuckets(previousStart, previousEnd, step, previous.rows)
-	if err != nil {
-		return nil, err
-	}
-	result := &DailyStatistics{Date: date, Today: today, Days: days, AsOf: now.Unix(), Hours: hours}
-	for _, row := range previousHours {
-		result.Previous.add(row)
-	}
 	// Keep totals comparable to the current cutoff, but show the complete previous
 	// period as the dashed trend. Extend the existing snapshot on the first load
 	// instead of scanning that period from scratch a second time.
 	previousTrend := previous
-	result.PreviousHours = previousHours
 	if previousEnd < start {
 		base := entry.previousTrend
 		if base == nil {
@@ -101,10 +88,29 @@ func getCachedDailyStatistics(date, today string, days int, start, end, step int
 		if err != nil {
 			return nil, err
 		}
-		result.PreviousHours, err = getStatisticsBuckets(previousStart, start, step, previousTrend.rows)
-		if err != nil {
-			return nil, err
+	}
+	// Snapshots cache request data only. Merge payments and registrations into copies.
+	result := &DailyStatistics{Date: date, Today: today, Days: days, AsOf: now.Unix(),
+		Hours:         append([]StatisticsHour(nil), current.rows...),
+		PreviousHours: append([]StatisticsHour(nil), previousTrend.rows...),
+	}
+	previousHours := append([]StatisticsHour(nil), previous.rows...)
+	err = scanStatisticsActivity(previousStart, end, step, previousEnd, func(ts int64, row StatisticsHour) {
+		if ts >= start {
+			result.Hours[(ts-start)/step].add(row)
+			return
 		}
+		i := (ts - previousStart) / step
+		result.PreviousHours[i].add(row)
+		if ts < previousEnd {
+			previousHours[i].add(row)
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range previousHours {
+		result.Previous.add(row)
 	}
 	// Publish only after all queries succeed; a failure must not advance checkpoints.
 	entry.current, entry.previous, entry.result = current, previous, result

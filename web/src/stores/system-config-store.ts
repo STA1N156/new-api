@@ -22,6 +22,7 @@ import { persist } from 'zustand/middleware'
 import {
   DEFAULT_SYSTEM_NAME,
   DEFAULT_LOGO,
+  getSystemLogo,
   getSystemDisplayName,
 } from '@/lib/constants'
 
@@ -93,7 +94,7 @@ export const useSystemConfigStore = create<SystemConfigState>()(
             ),
             currency: {
               ...state.config.currency,
-              ...(newConfig.currency ?? {}),
+              ...newConfig.currency,
             },
           },
         })),
@@ -110,6 +111,7 @@ export const useSystemConfigStore = create<SystemConfigState>()(
           config: {
             ...currentState.config,
             ...saved?.config,
+            logo: getSystemLogo(saved?.config?.logo),
             systemName: getSystemDisplayName(saved?.config?.systemName),
             currency: {
               ...currentState.config.currency,

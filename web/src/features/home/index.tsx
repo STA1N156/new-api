@@ -122,11 +122,13 @@ export function Home() {
 
   return (
     <PublicLayout showMainContainer={false}>
-      <Hero isAuthenticated={isAuthenticated} />
-      <Stats />
-      <Features />
-      <HowItWorks />
-      <CTA isAuthenticated={isAuthenticated} />
+      <div className='gateway-home'>
+        <Hero isAuthenticated={isAuthenticated} />
+        <HowItWorks />
+        <Stats />
+        <Features />
+        <CTA isAuthenticated={isAuthenticated} />
+      </div>
       <Footer />
     </PublicLayout>
   )

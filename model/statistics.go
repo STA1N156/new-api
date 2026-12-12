@@ -89,38 +89,38 @@ func newStatisticsRows(start, end, step int64) []StatisticsHour {
 	return rows
 }
 
-func getStatisticsBuckets(start, end, step int64, requests []StatisticsHour) ([]StatisticsHour, error) {
-	rows := append([]StatisticsHour(nil), requests...)
-	paymentBucket := fmt.Sprintf("complete_time - ((complete_time + 28800) %% %d)", step)
-	redemptionBucket := fmt.Sprintf("redeemed_time - ((redeemed_time + 28800) %% %d)", step)
-	registrationBucket := fmt.Sprintf("created_at - ((created_at + 28800) %% %d)", step)
-
+// Split the bucket containing the previous cutoff. Its later events belong
+// to the full trend but not to the same-time comparison.
+func scanStatisticsActivity(start, end, step, cutoff int64, add func(int64, StatisticsHour)) error {
+	bucket := func(column string) string {
+		return fmt.Sprintf("%[1]s - ((%[1]s + 28800) %% %[2]d), CASE WHEN %[1]s < %[3]d THEN 0 ELSE 1 END", column, step, cutoff)
+	}
 	subscriptionTrades := DB.Model(&SubscriptionOrder{}).Select("1").Where("subscription_orders.trade_no = top_ups.trade_no")
 	queries := []*gorm.DB{
 		DB.Unscoped().Model(&User{}).
-			Select(registrationBucket+" AS timestamp, COUNT(*) AS registrations, SUM(CASE WHEN inviter_id > 0 THEN 1 ELSE 0 END) AS invited_registrations").
+			Select("MIN(created_at) AS timestamp, COUNT(*) AS registrations, SUM(CASE WHEN inviter_id > 0 THEN 1 ELSE 0 END) AS invited_registrations").
 			Where("created_at >= ? AND created_at < ?", start, end).
-			Group(registrationBucket),
+			Group(bucket("created_at")),
 		DB.Model(&TopUp{}).
-			Select(paymentBucket+" AS timestamp, SUM(money) AS online_topup, COUNT(*) AS topup_count, COUNT(*) AS online_topup_count").
+			Select("MIN(complete_time) AS timestamp, SUM(money) AS online_topup, COUNT(*) AS topup_count, COUNT(*) AS online_topup_count").
 			Where("status = ? AND complete_time >= ? AND complete_time < ?", common.TopUpStatusSuccess, start, end).
 			Where("payment_method <> ? AND payment_provider <> ?", PaymentMethodBalance, PaymentProviderBalance).
 			Where("NOT EXISTS (?)", subscriptionTrades).
-			Group(paymentBucket),
+			Group(bucket("complete_time")),
 		// Paid subscriptions also create top-up records, excluded above to avoid double counting.
 		DB.Model(&SubscriptionOrder{}).
-			Select(paymentBucket+" AS timestamp, SUM(money) AS subscription_topup, COUNT(*) AS topup_count, COUNT(*) AS subscription_topup_count").
+			Select("MIN(complete_time) AS timestamp, SUM(money) AS subscription_topup, COUNT(*) AS topup_count, COUNT(*) AS subscription_topup_count").
 			Where("status = ? AND complete_time >= ? AND complete_time < ?", common.TopUpStatusSuccess, start, end).
 			Where("payment_method <> ? AND payment_provider <> ?", PaymentMethodBalance, PaymentProviderBalance).
-			Group(paymentBucket),
+			Group(bucket("complete_time")),
 	}
 	for _, query := range queries {
 		var grouped []StatisticsHour
 		if err := query.Scan(&grouped).Error; err != nil {
-			return nil, err
+			return err
 		}
 		for _, row := range grouped {
-			rows[(row.Timestamp-start)/step].add(row)
+			add(row.Timestamp, row)
 		}
 	}
 
@@ -133,24 +133,24 @@ func getStatisticsBuckets(start, end, step int64, requests []StatisticsHour) ([]
 		SubscriptionPrice  float64
 	}
 	err := DB.Unscoped().Model(&Redemption{}).
-		Select(redemptionBucket+" AS timestamp, quota, subscription_plan_id, subscription_price, COUNT(*) AS count").
+		Select("MIN(redeemed_time) AS timestamp, quota, subscription_plan_id, subscription_price, COUNT(*) AS count").
 		Where("status = ? AND redeemed_time >= ? AND redeemed_time < ?", common.RedemptionCodeStatusUsed, start, end).
-		Group(redemptionBucket + ", quota, subscription_plan_id, subscription_price").Scan(&redemptions).Error
+		Group(bucket("redeemed_time") + ", quota, subscription_plan_id, subscription_price").Scan(&redemptions).Error
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if len(redemptions) == 0 {
-		return rows, nil
+		return nil
 	}
 	if common.QuotaPerUnit <= 0 || math.IsNaN(common.QuotaPerUnit) || math.IsInf(common.QuotaPerUnit, 0) || operation_setting.Price <= 0 || math.IsNaN(operation_setting.Price) || math.IsInf(operation_setting.Price, 0) {
-		return nil, errors.New("充值兑换比例无效，无法折算兑换金额")
+		return errors.New("充值兑换比例无效，无法折算兑换金额")
 	}
 	quotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
 	price := decimal.NewFromFloat(operation_setting.Price)
 	settings := operation_setting.GetPaymentSetting()
 	for _, code := range redemptions {
 		if code.SubscriptionPlanId > 0 {
-			rows[(code.Timestamp-start)/step].add(StatisticsHour{
+			add(code.Timestamp, StatisticsHour{
 				RedeemedCount:   code.Count,
 				RedemptionTopup: decimal.NewFromFloat(code.SubscriptionPrice).Round(2).Mul(decimal.NewFromInt(code.Count)).InexactFloat64(),
 				TopupCount:      code.Count,
@@ -172,12 +172,12 @@ func getStatisticsBuckets(start, end, step int64, requests []StatisticsHour) ([]
 				break
 			}
 		}
-		rows[(code.Timestamp-start)/step].add(StatisticsHour{
+		add(code.Timestamp, StatisticsHour{
 			RedeemedQuota:   code.Quota * code.Count,
 			RedeemedCount:   code.Count,
 			RedemptionTopup: money.Round(2).Mul(decimal.NewFromInt(code.Count)).InexactFloat64(),
 			TopupCount:      code.Count,
 		})
 	}
-	return rows, nil
+	return nil
 }

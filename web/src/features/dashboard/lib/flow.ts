@@ -33,8 +33,6 @@ import type {
   ProcessedFlowData,
 } from '@/features/dashboard/types'
 
-import { getDashboardChartColors } from './charts'
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type VChartSpec = Record<string, any>
 
@@ -276,20 +274,22 @@ function flowPathForStages(
   return stages.map((stage) => NODE_BUILDERS[stage](row, ctx))
 }
 
-function colorAt(index: number, palette?: readonly string[]): string {
-  const colors =
-    palette && palette.length > 0 ? palette : getDashboardChartColors(index + 1)
-  if (colors.length === 0) return DEFAULT_FLOW_CHART_COLOR
-  return colors[index % colors.length] ?? DEFAULT_FLOW_CHART_COLOR
-}
+const FLOW_COLORS = [
+  '#cf8554',
+  '#55a49a',
+  '#9a7abb',
+  '#d4a14c',
+  '#6e94bf',
+  '#c67680',
+  '#88995e',
+  '#bf9a74',
+  '#7285bc',
+  '#829d9d',
+]
 
-function colorPalette(
-  colorCount: number,
-  palette?: readonly string[]
-): readonly string[] {
-  if (palette && palette.length > 0) return palette
-  const colors = getDashboardChartColors(colorCount)
-  return colors.length > 0 ? colors : [DEFAULT_FLOW_CHART_COLOR]
+function colorAt(index: number, palette?: readonly string[]): string {
+  const colors = palette?.length ? palette : FLOW_COLORS
+  return colors[index % colors.length] ?? DEFAULT_FLOW_CHART_COLOR
 }
 
 function alphaColor(
@@ -318,9 +318,8 @@ function stableColorMap(
 ): Map<string, string> {
   const map = new Map<string, string>()
   const uniqueKeys = [...new Set(keys)]
-  const colors = colorPalette(uniqueKeys.length, palette)
   uniqueKeys.forEach((key, index) => {
-    map.set(key, colorAt(index, colors))
+    map.set(key, colorAt(index, palette))
   })
   return map
 }
@@ -1119,7 +1118,9 @@ export function buildFlowSankeySpec(
   flow: DashboardFlowGraph,
   title: string,
   valueFormatter: (value: number) => string = formatNumber,
-  labels: FlowSankeyLabels = DEFAULT_FLOW_SANKEY_LABELS
+  labels: FlowSankeyLabels = DEFAULT_FLOW_SANKEY_LABELS,
+  dark = false,
+  compact = false
 ): VChartSpec {
   return {
     type: 'sankey',
@@ -1196,7 +1197,7 @@ export function buildFlowSankeySpec(
       ) ||
       numberValue(a.index) - numberValue(b.index),
     nodeGap: 14,
-    nodeWidth: 16,
+    nodeWidth: compact ? 10 : 16,
     minLinkHeight: 2,
     minNodeHeight: 8,
     title: {
@@ -1207,10 +1208,10 @@ export function buildFlowSankeySpec(
     label: {
       visible: true,
       position: 'outside',
-      limit: 220,
+      limit: compact ? 76 : 114,
       interactive: false,
       style: {
-        fill: '#475569',
+        fill: dark ? '#f6e9dd' : '#473e35',
         fontSize: 11,
         fontWeight: 600,
       },

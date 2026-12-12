@@ -1,6 +1,7 @@
 package model
 
 import (
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -96,7 +97,7 @@ func GetPerfMetricsSummaryAll(startTs int64, endTs int64, groups []string) ([]Pe
 	return summaries, err
 }
 
-func GetPerfMetricsSummaryBucketsAll(startTs int64, endTs int64, groups []string) ([]PerfMetricSummaryBucket, error) {
+func GetPerfMetricsSummaryBuckets(startTs, endTs int64, groups, models []string) ([]PerfMetricSummaryBucket, error) {
 	var summaries []PerfMetricSummaryBucket
 	query := DB.Model(&PerfMetric{}).
 		Select("model_name, bucket_ts, SUM(request_count) as request_count, SUM(success_count) as success_count, SUM(total_latency_ms) as total_latency_ms, SUM(output_tokens) as output_tokens, SUM(generation_ms) as generation_ms").
@@ -107,27 +108,36 @@ func GetPerfMetricsSummaryBucketsAll(startTs int64, endTs int64, groups []string
 		}
 		query = query.Where(commonGroupCol+" IN ?", groups)
 	}
+	if len(models) > 0 {
+		query = query.Where("model_name IN ?", models)
+	}
 	err := query.
 		Group("model_name, bucket_ts").
 		Having("SUM(request_count) > 0").
-		Order("bucket_ts ASC").
 		Find(&summaries).Error
 	return summaries, err
 }
 
-func GetRecentPerfMetricBuckets(modelName string, beforeTs int64, groups []string, limit int) ([]PerfMetricSummaryBucket, error) {
+// Keep an independent limit per model, including models with gaps in their history.
+func GetRecentPerfMetricBuckets(names []string, beforeTs int64, groups []string, limit int) ([]PerfMetricSummaryBucket, error) {
+	if len(names) == 0 || (groups != nil && len(groups) == 0) {
+		return nil, nil
+	}
+	var parts []string
+	var args []any
+	for _, name := range names {
+		query := DB.Model(&PerfMetric{}).
+			Select("bucket_ts, SUM(request_count) AS request_count, SUM(success_count) AS success_count").
+			Where("model_name = ? AND bucket_ts < ?", name, beforeTs)
+		if groups != nil {
+			query = query.Where(commonGroupCol+" IN ?", groups)
+		}
+		query = query.Group("bucket_ts").Having("SUM(request_count) > 0").Order("bucket_ts DESC").Limit(limit)
+		parts = append(parts, "SELECT ? AS model_name, recent.* FROM (?) AS recent")
+		args = append(args, name, query)
+	}
 	var rows []PerfMetricSummaryBucket
-	if groups != nil && len(groups) == 0 {
-		return rows, nil
-	}
-	query := DB.Model(&PerfMetric{}).
-		Select("bucket_ts, SUM(request_count) AS request_count, SUM(success_count) AS success_count").
-		Where("model_name = ? AND bucket_ts < ?", modelName, beforeTs)
-	if groups != nil {
-		query = query.Where(commonGroupCol+" IN ?", groups)
-	}
-	err := query.Group("bucket_ts").Having("SUM(request_count) > 0").
-		Order("bucket_ts DESC").Limit(limit).Scan(&rows).Error
+	err := DB.Raw(strings.Join(parts, " UNION ALL "), args...).Scan(&rows).Error
 	return rows, err
 }
 

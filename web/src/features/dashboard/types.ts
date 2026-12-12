@@ -16,8 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { TimeGranularity } from '@/lib/time'
-
 // ============================================================================
 // Quota & Usage Data Types
 // ============================================================================
@@ -185,29 +183,9 @@ export interface UptimeGroupResult {
 // ============================================================================
 
 export interface DashboardFilters {
-  start_timestamp?: Date
-  end_timestamp?: Date
-  time_granularity?: TimeGranularity
+  start_timestamp: number
+  end_timestamp: number
   username?: string
-}
-
-export type ConsumptionDistributionChartType = 'bar' | 'area'
-
-export type ModelAnalyticsChartTab = 'trend' | 'proportion' | 'top'
-
-export interface DashboardChartPreferences {
-  consumptionDistributionChart: ConsumptionDistributionChartType
-  modelAnalyticsChart: ModelAnalyticsChartTab
-  defaultTimeRangeDays: number
-  defaultTimeGranularity: TimeGranularity
-}
-
-// User analytics selections are held by the dashboard parent so they survive
-// switching between dashboard sub-sections, matching the model/flow filters.
-export interface UserChartsFilters {
-  timeGranularity: TimeGranularity
-  selectedRange: number
-  topUserLimit: number
 }
 
 // ============================================================================
@@ -228,28 +206,6 @@ export interface PingStatus {
 }
 
 export type PingStatusMap = Record<string, PingStatus>
-
-// ============================================================================
-// Chart Types
-// ============================================================================
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type VChartSpec = Record<string, any>
-
-export interface ProcessedChartData {
-  spec_pie: VChartSpec
-  spec_line: VChartSpec
-  spec_area: VChartSpec
-  spec_model_line: VChartSpec
-  spec_rank_bar: VChartSpec
-  totalQuotaDisplay: string
-  totalCountDisplay: string
-}
-
-export interface ProcessedUserChartData {
-  spec_user_rank: VChartSpec
-  spec_user_trend: VChartSpec
-}
 
 // ============================================================================
 // Announcement Types

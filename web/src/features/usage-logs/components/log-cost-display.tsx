@@ -84,7 +84,7 @@ function QuotaBadge(props: { quota: number }) {
   const quotaDisplay = splitQuotaDisplay(formatQuota(props.quota))
 
   return (
-    <span className='text-foreground inline-flex min-h-6 w-fit items-center [font-family:var(--font-body)] text-sm leading-none font-semibold whitespace-nowrap tabular-nums'>
+    <span className='text-foreground inline-flex min-h-6 w-fit items-center text-sm leading-none font-semibold whitespace-nowrap tabular-nums'>
       {quotaDisplay.prefix ? (
         <span className='mr-1'>{quotaDisplay.prefix}</span>
       ) : null}

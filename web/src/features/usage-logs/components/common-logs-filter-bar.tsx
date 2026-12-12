@@ -117,7 +117,7 @@ export function CommonLogsFilterBar<TData>(
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const searchParams = route.useSearch()
-  const { isAdminView: isAdmin } = useLogsViewScope()
+  const { isAdminView: isAdmin, canManageScope } = useLogsViewScope()
   const {
     sensitiveVisible,
     setSensitiveVisible,
@@ -192,26 +192,38 @@ export function CommonLogsFilterBar<TData>(
     [searchState]
   )
 
+  const applySearch = useCallback(
+    (next: Record<string, unknown> & { type: LogTypeValue[] }) => {
+      const refresh =
+        buildSearchSourceKey(next) === searchState.sourceKey &&
+        (searchParams.page ?? 1) === 1
+      // A new URL triggers its own queries. Only manually refetch an unchanged page.
+      for (const queryKey of [['logs', 'common'], ['usage-logs-stats']]) {
+        void queryClient.invalidateQueries(
+          { queryKey, refetchType: refresh ? 'active' : 'none' },
+          { cancelRefetch: false }
+        )
+      }
+      if (!refresh) {
+        void navigate({
+          to: '/usage-logs/$section',
+          params: { section: 'common' },
+          search: { ...next, page: 1 },
+        })
+      }
+    },
+    [navigate, queryClient, searchParams.page, searchState.sourceKey]
+  )
+
   const handleApply = useCallback(() => {
-    const filterParams = buildSearchParams(filters, 'common')
-    navigate({
-      to: '/usage-logs/$section',
-      params: { section: 'common' },
-      search: {
-        ...filterParams,
-        type: [logType],
-        page: 1,
-      },
-    })
-    queryClient.invalidateQueries({ queryKey: ['logs'] })
-    queryClient.invalidateQueries({ queryKey: ['usage-logs-stats'] })
-  }, [filters, logType, navigate, queryClient])
+    applySearch({ ...buildSearchParams(filters, 'common'), type: [logType] })
+  }, [applySearch, filters, logType])
 
   const handleReset = useCallback(() => {
-    const { start, end } = getDefaultTimeRange()
+    const { start, end } = getDefaultTimeRange(canManageScope)
     const resetFilters: CommonLogFilters = { startTime: start, endTime: end }
     const resetSearch = {
-      type: [LOG_TYPE_ALL_VALUE],
+      type: [LOG_TYPE_ALL_VALUE] as LogTypeValue[],
       startTime: start.getTime(),
       endTime: end.getTime(),
     }
@@ -221,17 +233,8 @@ export function CommonLogsFilterBar<TData>(
       logType: LOG_TYPE_ALL_VALUE,
     })
 
-    navigate({
-      to: '/usage-logs/$section',
-      params: { section: 'common' },
-      search: {
-        page: 1,
-        ...resetSearch,
-      },
-    })
-    queryClient.invalidateQueries({ queryKey: ['logs'] })
-    queryClient.invalidateQueries({ queryKey: ['usage-logs-stats'] })
-  }, [navigate, queryClient])
+    applySearch(resetSearch)
+  }, [applySearch, canManageScope])
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -274,7 +277,9 @@ export function CommonLogsFilterBar<TData>(
 
   const statsBar = (
     <div className='flex flex-wrap items-center gap-2'>
-      <CommonLogsStats />
+      <CommonLogsStats
+        key={`${searchParams.page ?? 1}-${searchParams.pageSize ?? 0}`}
+      />
     </div>
   )
   const sensitiveToggle = (

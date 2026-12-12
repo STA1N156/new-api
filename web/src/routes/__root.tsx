@@ -27,6 +27,7 @@ import {
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useEffect } from 'react'
 
+import { AnnouncementPrompt } from '@/components/announcement-prompt'
 import { NavigationProgress } from '@/components/navigation-progress'
 import { Toaster } from '@/components/ui/sonner'
 import { ThemeCustomizationProvider } from '@/context/theme-customization-provider'
@@ -49,7 +50,14 @@ function RootComponent() {
   const queryClient = useQueryClient()
 
   // Load system configuration (logo, system name, etc.) from backend
-  useSystemConfig({ autoLoad: true })
+  const { currency } = useSystemConfig({ autoLoad: true })
+  useEffect(() => {
+    document.body.toggleAttribute(
+      'data-cookie-currency',
+      currency.quotaDisplayType === 'CUSTOM' &&
+        currency.customCurrencySymbol === '🍪'
+    )
+  }, [currency])
 
   useEffect(() => {
     const aff = new URLSearchParams(window.location.search).get('aff')?.trim()
@@ -96,6 +104,7 @@ function RootComponent() {
     <ThemeCustomizationProvider>
       <NavigationProgress />
       <Outlet />
+      <AnnouncementPrompt />
       <Toaster closeButton duration={5000} position='top-center' richColors />
       {import.meta.env.MODE === 'development' && (
         <>

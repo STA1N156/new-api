@@ -49,7 +49,7 @@ export function LegalDocument({
     staleTime: 10 * 60 * 1000,
   })
 
-  const rawContent = data?.data?.trim() ?? ''
+  const rawContent = typeof data?.data === 'string' ? data.data.trim() : ''
   const hasContent = rawContent.length > 0
   const isUrl = hasContent && isHttpUrl(rawContent)
   const contentIsHtml = hasContent && isLikelyHtml(rawContent)
@@ -127,7 +127,7 @@ export function LegalDocument({
       {contentIsHtml ? (
         <RichContent mode='html' htmlVariant='isolated' content={rawContent} />
       ) : (
-        <div className='mx-auto max-w-4xl space-y-6 py-12'>
+        <div className='legal-copy mx-auto max-w-4xl space-y-6'>
           <div className='space-y-2'>
             <h1 className='text-3xl font-semibold tracking-tight'>{title}</h1>
           </div>

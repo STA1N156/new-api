@@ -51,7 +51,7 @@ export function PublicLayout(props: PublicLayoutProps) {
           {props.children}
         </main>
       ) : (
-        <div className='pt-[calc(var(--announcement-banner-height)+var(--scrolling-announcement-height))]'>
+        <div className='pt-[var(--scrolling-announcement-height)]'>
           {props.children}
         </div>
       )}

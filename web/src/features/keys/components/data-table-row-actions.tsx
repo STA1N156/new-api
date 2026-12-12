@@ -55,7 +55,7 @@ import { copyToClipboard } from '@/lib/copy-to-clipboard'
 
 import { updateApiKeyStatus } from '../api'
 import { API_KEY_STATUS, ERROR_MESSAGES, SUCCESS_MESSAGES } from '../constants'
-import { apiKeySchema } from '../types'
+import { apiKeySchema, type ApiKey } from '../types'
 import { useApiKeys } from './api-keys-provider'
 
 function getServerAddress(): string {
@@ -78,8 +78,12 @@ type DataTableRowActionsProps<TData> = {
 export function DataTableRowActions<TData>({
   row,
 }: DataTableRowActionsProps<TData>) {
+  const parsed = apiKeySchema.safeParse(row.original)
+  return parsed.success ? <KeyActions apiKey={parsed.data} /> : null
+}
+
+function KeyActions({ apiKey }: { apiKey: ApiKey }) {
   const { t } = useTranslation()
-  const apiKey = apiKeySchema.parse(row.original)
   const {
     setOpen,
     setCurrentRow,

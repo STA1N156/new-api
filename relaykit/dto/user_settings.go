@@ -1,6 +1,7 @@
 package dto
 
 type UserSetting struct {
+	PromptPresetID                   string `json:"prompt_preset_id,omitempty"`
 	NotifyType                       string `json:"notify_type,omitempty"`                          // 通知类型
 	WebhookUrl                       string `json:"webhook_url,omitempty"`                          // WebhookUrl webhook地址
 	WebhookSecret                    string `json:"webhook_secret,omitempty"`                       // WebhookSecret webhook密钥

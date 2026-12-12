@@ -228,11 +228,12 @@ func TestRedeemSubscriptionUsesSavedPriceAndCreditsBenefitsOnce(t *testing.T) {
 	code.Status = common.RedemptionCodeStatusEnabled
 	assert.Error(t, code.Update(), "used codes cannot be re-enabled")
 	start := code.RedeemedTime - code.RedeemedTime%3600
-	rows, err := getStatisticsBuckets(start, start+3600, 3600, []StatisticsHour{{Timestamp: start}})
+	var totals StatisticsHour
+	err = scanStatisticsActivity(start, start+3600, 3600, start, func(_ int64, row StatisticsHour) { totals.add(row) })
 	require.NoError(t, err)
-	assert.Equal(t, float64(10), rows[0].RedemptionTopup)
-	assert.Zero(t, rows[0].SubscriptionTopup)
-	assert.EqualValues(t, 1, rows[0].RedeemedCount)
+	assert.Equal(t, float64(10), totals.RedemptionTopup)
+	assert.Zero(t, totals.SubscriptionTopup)
+	assert.EqualValues(t, 1, totals.RedeemedCount)
 }
 
 func TestRedeemSubscriptionRollsBackOnFailureAndEnforcesPurchaseLimit(t *testing.T) {

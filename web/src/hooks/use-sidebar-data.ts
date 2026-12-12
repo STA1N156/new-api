@@ -23,6 +23,7 @@ import {
   CreditCard,
   FileText,
   FlaskConical,
+  SlidersHorizontal,
   Key,
   LayoutDashboard,
   ListTodo,
@@ -53,7 +54,7 @@ export function useSidebarData(): SidebarData {
     navGroups: [
       {
         id: 'chat',
-        title: t('Chat'),
+        title: t('Playground'),
         items: [
           {
             title: t('Playground'),
@@ -95,6 +96,11 @@ export function useSidebarData(): SidebarData {
             title: t('Usage Logs'),
             url: '/usage-logs/common',
             icon: FileText,
+          },
+          {
+            title: t('Prompt presets'),
+            url: '/presets',
+            icon: SlidersHorizontal,
           },
           {
             title: t('Task Logs'),

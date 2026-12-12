@@ -53,18 +53,19 @@ function StatBadge(props: {
 export function CommonLogsStats() {
   const { t } = useTranslation()
   const { formatQuota } = useLogPriceDisplay()
-  const { isAdminView: isAdmin } = useLogsViewScope()
-  const searchParams = route.useSearch()
+  const { userId, isAdminView: isAdmin } = useLogsViewScope()
+  const { page: _page, pageSize: _size, ...searchParams } = route.useSearch()
   const { sensitiveVisible } = useUsageLogsContext()
 
   const { data: stats, isLoading } = useQuery({
-    queryKey: ['usage-logs-stats', isAdmin, searchParams],
+    queryKey: ['usage-logs-stats', userId, isAdmin, searchParams],
+    // Reuse pending work, but refresh live RPM/TPM on each completed page change.
+    refetchOnMount: 'always',
     queryFn: async () => {
       const params = buildApiParams({
         page: 1,
         pageSize: 1,
         searchParams,
-        columnFilters: [],
         isAdmin,
       })
 
@@ -76,7 +77,10 @@ export function CommonLogsStats() {
         ? result.data || DEFAULT_LOG_STATS
         : DEFAULT_LOG_STATS
     },
-    placeholderData: (previousData) => previousData,
+    placeholderData: (data, previous) =>
+      previous?.queryKey[1] === userId && previous?.queryKey[2] === isAdmin
+        ? data
+        : undefined,
   })
 
   if (isLoading) {

@@ -18,6 +18,10 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useSyncExternalStore } from 'react'
 
+export const SHORT_LANDSCAPE =
+  '(orientation: landscape) and (max-height: 520px) and (max-width: 1024px)'
+export const COMPACT_TABLE_VIEW = `(max-width: 640px), ${SHORT_LANDSCAPE}`
+
 /**
  * React hook for responsive media queries
  * @param query - CSS media query string (e.g., "(max-width: 640px)")

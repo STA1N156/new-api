@@ -38,20 +38,20 @@ afterEach(() => {
 })
 
 it.each([undefined, 'ocean-breeze', 'anthropic'])(
-  'starts new and legacy visitors on Anthropic (previous choice: %s)',
+  'starts new and legacy visitors on Prism (previous choice: %s)',
   (previous) => {
     if (previous) setCookie('theme_preset', previous)
     setCookie(THEME_COOKIE_KEYS.font, 'sans')
     const { result } = renderHook(useThemeCustomization, {
       wrapper: ThemeCustomizationProvider,
     })
-    expect(result.current.customization.preset).toBe('anthropic')
-    expect(document.body).toHaveAttribute('data-theme-preset', 'anthropic')
+    expect(result.current.customization.preset).toBe('prism')
+    expect(document.body).toHaveAttribute('data-theme-preset', 'prism')
     expect(result.current.customization.font).toBe('sans')
   }
 )
 
-it('keeps a new manual choice after reopening and resets to Anthropic on request', () => {
+it('keeps a manual choice after reopening and resets to Prism on request', () => {
   const first = renderHook(useThemeCustomization, {
     wrapper: ThemeCustomizationProvider,
   })
@@ -63,5 +63,5 @@ it('keeps a new manual choice after reopening and resets to Anthropic on request
   expect(second.result.current.customization.preset).toBe('default')
   expect(document.body).toHaveAttribute('data-theme-preset', 'default')
   act(() => second.result.current.resetCustomization())
-  expect(document.body).toHaveAttribute('data-theme-preset', 'anthropic')
+  expect(document.body).toHaveAttribute('data-theme-preset', 'prism')
 })

@@ -234,7 +234,7 @@ export function RechargeFormCard({
           {hasConfigurableTopup && (
             <>
               {presetAmounts.length > 0 && (
-                <div className='@container space-y-2.5 sm:space-y-3'>
+                <div className='topup-presets @container space-y-2.5 sm:space-y-3'>
                   <Label className='text-muted-foreground text-xs font-medium tracking-wider uppercase'>
                     {t('Amount')}
                   </Label>
@@ -262,7 +262,7 @@ export function RechargeFormCard({
                           className={cn(
                             'hover:border-foreground/25 flex h-auto min-h-16 min-w-0 flex-col items-start gap-2 rounded-lg px-3 py-2.5 text-left whitespace-normal shadow-none hover:bg-muted/40 sm:p-3 dark:hover:bg-muted/40',
                             selectedPreset === preset.value
-                              ? 'border-foreground/35 bg-foreground/5 dark:border-foreground/35 dark:bg-foreground/5'
+                              ? 'border-primary bg-accent text-accent-foreground ring-primary/25 ring-1'
                               : 'border-border/60 bg-transparent dark:border-border/60 dark:bg-transparent'
                           )}
                           onClick={() => onSelectPreset(preset)}
@@ -305,6 +305,12 @@ export function RechargeFormCard({
                   className='text-muted-foreground text-xs font-medium tracking-wider uppercase'
                 >
                   {t('Custom Amount')}
+                  {meta.kind === 'custom' && topupAmount > 0 && (
+                    <span className='text-primary ml-auto font-semibold tabular-nums'>
+                      {formatNumber(topupAmount * usdExchangeRate)}
+                      {quotaUnit}
+                    </span>
+                  )}
                 </Label>
                 <div className='grid grid-cols-[minmax(0,1fr)_minmax(110px,0.55fr)] gap-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center'>
                   <Input
@@ -313,7 +319,9 @@ export function RechargeFormCard({
                     value={localAmount}
                     onChange={(e) => handleAmountChange(e.target.value)}
                     min={minTopup}
-                    placeholder={`Minimum ${minTopup}`}
+                    placeholder={t('Minimum topup amount: {{amount}}', {
+                      amount: minTopup,
+                    })}
                     className='h-9 text-base sm:h-10 sm:text-lg'
                   />
                   <div className='bg-muted/20 flex min-h-9 items-center justify-between gap-2 rounded-md px-3 lg:min-w-52'>
@@ -324,7 +332,7 @@ export function RechargeFormCard({
                       <Skeleton className='h-5 w-16' />
                     ) : (
                       <span className='text-sm font-semibold'>
-                        {formatCurrency(paymentAmount)}
+                        ¥{formatCurrency(paymentAmount)}
                       </span>
                     )}
                   </div>

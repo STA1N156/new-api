@@ -482,7 +482,7 @@ export function UsageLogsMobileList<TData>({
     <div
       className={
         logCategory === 'common'
-          ? 'space-y-2.5'
+          ? 'usage-cards space-y-2.5'
           : 'border-border/50 bg-card overflow-hidden rounded-lg border'
       }
     >
@@ -501,7 +501,7 @@ export function UsageLogsMobileList<TData>({
             key={row.id}
             className={cn(
               logCategory === 'common'
-                ? 'border-border/70 bg-card rounded-xl border p-3.5 transition-colors'
+                ? 'prism-panel border-border/70 bg-card rounded-xl border p-3.5 transition-colors'
                 : 'border-border/40 border-b border-l-2 border-l-transparent p-3 transition-colors last:border-b-0',
               tintClass
             )}

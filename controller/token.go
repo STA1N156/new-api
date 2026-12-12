@@ -137,7 +137,19 @@ func SearchTokens(c *gin.Context) {
 
 	pageInfo := common.GetPageQuery(c)
 
-	tokens, total, err := model.SearchUserTokens(userId, keyword, token, pageInfo.GetStartIdx(), pageInfo.GetPageSize())
+	combined := c.Request.Method == "POST"
+	if combined {
+		var input struct {
+			Query string `json:"query"`
+		}
+		if c.ShouldBindJSON(&input) != nil {
+			common.ApiErrorMsg(c, "筛选内容无效")
+			return
+		}
+		keyword = input.Query
+		token = input.Query
+	}
+	tokens, total, err := model.SearchUserTokens(userId, keyword, token, pageInfo.GetStartIdx(), pageInfo.GetPageSize(), combined)
 	if err != nil {
 		common.ApiError(c, err)
 		return

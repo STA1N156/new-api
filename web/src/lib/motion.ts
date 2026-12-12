@@ -18,13 +18,13 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { Transition, Variants } from 'motion/react'
 
-const EASE_OUT_CUBIC = [0.33, 1, 0.68, 1] as const
+const EASE_OUT_CUBIC = [0.22, 1, 0.36, 1] as const
 
 const DURATION = {
   instant: 0,
-  fast: 0.15,
-  normal: 0.25,
-  slow: 0.35,
+  fast: 0.22,
+  normal: 0.34,
+  slow: 0.46,
 } as const
 
 export const MOTION_TRANSITION: Record<string, Transition> = {
@@ -37,9 +37,9 @@ export const MOTION_TRANSITION: Record<string, Transition> = {
 
 export const MOTION_VARIANTS = {
   pageEnter: {
-    initial: { opacity: 0, y: 8, filter: 'blur(4px)' },
-    animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
-    exit: { opacity: 0, y: -4, filter: 'blur(2px)' },
+    initial: { opacity: 0, y: 7 },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0, y: -4 },
   },
   fadeIn: {
     initial: { opacity: 0 },
@@ -88,7 +88,7 @@ export const STAGGER_ITEM_VARIANTS: Variants = {
 
 export const TABLE_STAGGER_VARIANTS: Variants = {
   initial: {},
-  animate: { transition: { staggerChildren: 0.03 } },
+  animate: { transition: { staggerChildren: 0.008 } },
 }
 
 export const TABLE_ROW_VARIANTS: Variants = {

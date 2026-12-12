@@ -23,6 +23,9 @@ import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import dayjs from '@/lib/dayjs'
+import 'dayjs/locale/zh-cn'
+import 'dayjs/locale/zh-tw'
+
 import type { LoginSession } from '@/stores/auth-store'
 
 import { loginMethodLabel, sessionDevice } from './login-session-utils'
@@ -33,7 +36,8 @@ interface LoginSessionItemProps {
 }
 
 export function LoginSessionItem({ session, onRevoke }: LoginSessionItemProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = i18n.language.replace(/^zh(CN|TW)$/, 'zh-$1').toLowerCase()
   const maxTouchPoints =
     session.current && typeof navigator !== 'undefined'
       ? navigator.maxTouchPoints
@@ -64,7 +68,7 @@ export function LoginSessionItem({ session, onRevoke }: LoginSessionItemProps) {
         </p>
         <p className='text-muted-foreground mt-1 text-xs'>
           {t('Last active {{time}} · Expires {{expires}}', {
-            time: dayjs.unix(session.last_active_at).fromNow(),
+            time: dayjs.unix(session.last_active_at).locale(locale).fromNow(),
             expires: dayjs.unix(session.expires_at).format('YYYY-MM-DD HH:mm'),
           })}
         </p>

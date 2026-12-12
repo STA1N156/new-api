@@ -25,7 +25,11 @@ export async function getPerfMetricsSummary(
   historyModels: string[] = []
 ): Promise<PerfSummaryAllData> {
   const res = await api.get<PerfSummaryAllData>('/api/perf-metrics/summary', {
-    params: { hours, history_model: historyModels },
+    params: {
+      hours,
+      history_model: historyModels,
+      scope: historyModels.length ? 'page' : undefined,
+    },
     paramsSerializer: { indexes: null },
   })
   return res.data

@@ -21,7 +21,6 @@ import { Bell, Megaphone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { RichContent } from '@/components/rich-content'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -55,7 +54,6 @@ interface AnnouncementItem {
 interface NotificationPopoverProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  unreadCount: number
   activeTab: 'notice' | 'announcements'
   onTabChange: (tab: 'notice' | 'announcements') => void
   notice: string
@@ -293,7 +291,6 @@ function AnnouncementsContent({
 export function NotificationPopover({
   open,
   onOpenChange,
-  unreadCount,
   activeTab,
   onTabChange,
   notice,
@@ -315,14 +312,6 @@ export function NotificationPopover({
         }
       >
         <Bell className='size-[1.2rem]' />
-        {unreadCount > 0 ? (
-          <Badge
-            variant='destructive'
-            className='absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center px-1 text-[10px] font-semibold tabular-nums'
-          >
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </Badge>
-        ) : null}
       </PopoverTrigger>
 
       <PopoverContent

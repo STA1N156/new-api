@@ -157,12 +157,20 @@ func UpdateUserAccessToken(id int, token string) error {
 }
 
 func (user *User) GetSetting() dto.UserSetting {
+	return parseUserSetting(user.Setting)
+}
+
+func parseUserSetting(raw string) dto.UserSetting {
 	setting := dto.UserSetting{}
-	if user.Setting != "" {
-		err := common.Unmarshal([]byte(user.Setting), &setting)
+	if raw != "" {
+		err := common.Unmarshal([]byte(raw), &setting)
 		if err != nil {
 			common.SysLog("failed to unmarshal setting: " + err.Error())
 		}
+	}
+	// A deleted ID cannot match a newly created preset, even if it has the same name.
+	if setting.PromptPresetID != "" && presetByID(setting.PromptPresetID) == nil {
+		setting.PromptPresetID = ""
 	}
 	return setting
 }
@@ -232,6 +240,7 @@ func generateDefaultSidebarConfigForRole(userRole int) string {
 		"detail":     true,
 		"token":      true,
 		"log":        true,
+		"presets":    true,
 		"midjourney": true,
 		"task":       true,
 	}

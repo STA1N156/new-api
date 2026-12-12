@@ -34,7 +34,7 @@ import {
   DrawerTrigger,
 } from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
-import { useMediaQuery } from '@/hooks'
+import { COMPACT_TABLE_VIEW, useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
 
 interface LogsFilterToolbarProps<TData> {
@@ -91,7 +91,7 @@ export function LogsFilterToolbar<TData>(props: LogsFilterToolbarProps<TData>) {
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const [mobilePanelCollapsed, setMobilePanelCollapsed] = useState(false)
-  const isMobile = useMediaQuery('(max-width: 640px)')
+  const isMobile = useMediaQuery(COMPACT_TABLE_VIEW)
 
   const hasAdvancedFilters = props.advancedFilters != null
   const activeAdvancedCount =
@@ -140,7 +140,10 @@ export function LogsFilterToolbar<TData>(props: LogsFilterToolbarProps<TData>) {
     return (
       <Drawer open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
         <div
-          className={cn('bg-card/50 rounded-lg border p-2.5', props.className)}
+          className={cn(
+            'log-filter-panel bg-card/70 rounded-xl border p-2.5',
+            props.className
+          )}
         >
           {!mobilePanelCollapsed && (
             <div className='grid gap-2'>{props.mobilePinnedFilters}</div>

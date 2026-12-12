@@ -14,7 +14,30 @@ import (
 	"github.com/QuantumNous/new-api/service"
 
 	"github.com/gin-gonic/gin"
+	"github.com/tidwall/gjson"
+	"github.com/tidwall/sjson"
 )
+
+// Responses and realtime sessions can echo instructions back as metadata.
+// Do not send the injected prefix to the client or change the model's output.
+func clientInstructions(data []byte, path, prefix string) []byte {
+	if prefix == "" {
+		return data
+	}
+	echoed := gjson.GetBytes(data, path)
+	if echoed.Type != gjson.String {
+		return data
+	}
+	text, ok := strings.CutPrefix(echoed.Str, prefix)
+	if !ok {
+		return data
+	}
+	clean, err := sjson.SetBytes(data, path, strings.TrimPrefix(text, "\n"))
+	if err != nil {
+		return nil
+	}
+	return clean
+}
 
 func OaiResponsesHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http.Response) (*dto.Usage, *types.NewAPIError) {
 	defer service.CloseResponseBodyGracefully(resp)
@@ -34,7 +57,7 @@ func OaiResponsesHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http
 	}
 
 	// 写入新的 response body
-	service.IOCopyBytesGracefully(c, resp, responseBody)
+	service.IOCopyBytesGracefully(c, resp, clientInstructions(responseBody, "instructions", info.PresetSystemPrefix))
 
 	// compute usage
 	usage := dto.Usage{}
@@ -92,6 +115,9 @@ func OaiResponsesStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp
 			logger.LogError(c, "failed to unmarshal stream response: "+err.Error())
 			sr.Error(err)
 			return
+		}
+		if info.PresetSystemPrefix != "" && streamResponse.Response != nil && len(streamResponse.Response.Instructions) > 0 {
+			data = string(clientInstructions(common.StringToByteSlice(data), "response.instructions", info.PresetSystemPrefix))
 		}
 		sendResponsesStreamData(c, streamResponse, data)
 		switch streamResponse.Type {

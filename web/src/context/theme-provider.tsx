@@ -94,8 +94,21 @@ export function ThemeProvider({
 
     const applyTheme = () => {
       const nextResolvedTheme = theme === 'system' ? getSystemTheme() : theme
-      root.classList.remove('light', 'dark')
-      root.classList.add(nextResolvedTheme)
+      const replaceTheme = () => {
+        root.classList.remove('light', 'dark')
+        root.classList.add(nextResolvedTheme)
+      }
+      if (
+        document.startViewTransition &&
+        root.classList.contains(
+          nextResolvedTheme === 'dark' ? 'light' : 'dark'
+        ) &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        document.startViewTransition(replaceTheme)
+      } else {
+        replaceTheme()
+      }
       setResolvedTheme(nextResolvedTheme)
     }
 

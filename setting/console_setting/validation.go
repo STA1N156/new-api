@@ -2,6 +2,7 @@ package console_setting
 
 import (
 	"fmt"
+	"math"
 	"net/url"
 	"regexp"
 	"sort"
@@ -170,6 +171,12 @@ func validateAnnouncements(announcementsStr string) error {
 		}
 		if _, err := time.Parse(time.RFC3339, publishDateStr); err != nil {
 			return fmt.Errorf("第%d个公告的发布日期格式错误", i+1)
+		}
+		if raw, exists := ann["confirmDelay"]; exists {
+			delay, ok := raw.(float64)
+			if !ok || delay < 0 || delay != math.Trunc(delay) || delay > 1<<53-1 {
+				return fmt.Errorf("第%d个公告确认等待时间必须是非负整数秒", i+1)
+			}
 		}
 		if t, exists := ann["type"]; exists {
 			if typeStr, ok := t.(string); ok {

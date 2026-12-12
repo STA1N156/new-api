@@ -5,6 +5,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
+	"github.com/QuantumNous/new-api/model"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/relaykit/dto"
@@ -14,6 +15,8 @@ import (
 	"github.com/bytedance/gopkg/util/gopool"
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
+	"github.com/tidwall/gjson"
+	"github.com/tidwall/sjson"
 )
 
 func OpenaiRealtimeHandler(c *gin.Context, info *relaycommon.RelayInfo) (*types.NewAPIError, *dto.RealtimeUsage) {
@@ -24,6 +27,31 @@ func OpenaiRealtimeHandler(c *gin.Context, info *relaycommon.RelayInfo) (*types.
 	info.IsStream = true
 	clientConn := info.ClientWs
 	targetConn := info.TargetWs
+
+	// Seed each new upstream conversation once, before forwarding any client events.
+	preset := model.PresetForModel(info.UserSetting.PromptPresetID, info.OriginModelName)
+	var presetItems map[string]bool
+	if preset != nil {
+		presetItems = make(map[string]bool, len(preset.Messages))
+		if preset.System != "" {
+			event := gin.H{"type": dto.RealtimeEventTypeSessionUpdate, "session": gin.H{"instructions": preset.System}}
+			if err := helper.WssObject(c, targetConn, event); err != nil {
+				return types.NewError(err, types.ErrorCodeDoRequestFailed), nil
+			}
+		}
+		for _, message := range preset.Messages {
+			kind := "input_text"
+			if message.Role == "assistant" {
+				kind = "text"
+			}
+			id := "item_" + common.GetUUID()[:20]
+			presetItems[id] = true
+			event := gin.H{"type": dto.RealtimeEventTypeConversationCreate, "item": gin.H{"id": id, "type": "message", "role": message.Role, "content": []gin.H{{"type": kind, "text": message.Content}}}}
+			if err := helper.WssObject(c, targetConn, event); err != nil {
+				return types.NewError(err, types.ErrorCodeDoRequestFailed), nil
+			}
+		}
+	}
 
 	clientClosed := make(chan struct{})
 	targetClosed := make(chan struct{})
@@ -62,6 +90,26 @@ func OpenaiRealtimeHandler(c *gin.Context, info *relaycommon.RelayInfo) (*types.
 					return
 				}
 
+				if preset != nil && preset.System != "" && (realtimeEvent.Type == dto.RealtimeEventTypeSessionUpdate || realtimeEvent.Type == dto.RealtimeEventTypeResponseCreate) {
+					path := "session.instructions"
+					if realtimeEvent.Type == dto.RealtimeEventTypeResponseCreate {
+						path = "response.instructions"
+					}
+					if client := gjson.GetBytes(message, path); client.Type == gjson.String {
+						merged := preset.System
+						if client.Str != "" {
+							merged += "\n" + client.Str
+						}
+						message, err = sjson.SetBytes(message, path, merged)
+						if err != nil {
+							errChan <- err
+							return
+						}
+						if realtimeEvent.Session != nil {
+							realtimeEvent.Session.Instructions = merged
+						}
+					}
+				}
 				if realtimeEvent.Type == dto.RealtimeEventTypeSessionUpdate {
 					if realtimeEvent.Session != nil {
 						if realtimeEvent.Session.Tools != nil {
@@ -187,6 +235,17 @@ func OpenaiRealtimeHandler(c *gin.Context, info *relaycommon.RelayInfo) (*types.
 					localUsage.OutputTokenDetails.AudioTokens += audioToken
 				}
 
+				if preset != nil {
+					if realtimeEvent.Item != nil && presetItems[realtimeEvent.Item.Id] {
+						continue
+					}
+					if realtimeEvent.Session != nil {
+						message = clientInstructions(message, "session.instructions", preset.System)
+					}
+					if realtimeEvent.Response != nil {
+						message = clientInstructions(message, "response.instructions", preset.System)
+					}
+				}
 				err = helper.WssString(c, clientConn, service.PublicChannelFrame(c, string(message)))
 				if err != nil {
 					errChan <- fmt.Errorf("error writing to client: %v", err)

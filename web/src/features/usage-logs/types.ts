@@ -398,7 +398,6 @@ export interface FetchLogsConfig {
   page: number
   pageSize: number
   searchParams: Record<string, unknown>
-  columnFilters: Array<{ id: string; value: unknown }>
 }
 
 // ============================================================================

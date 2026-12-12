@@ -94,6 +94,11 @@ export function SidebarModulesCard() {
           description: t('API usage records'),
         },
         {
+          key: 'presets',
+          title: t('Prompt presets'),
+          description: t('Choose a prompt preset for your account.'),
+        },
+        {
           key: 'midjourney',
           title: t('Drawing Logs'),
           description: t('Drawing task records'),
@@ -222,10 +227,7 @@ export function SidebarModulesCard() {
         {sectionDefs.map((section) => {
           const sectionEnabled = config[section.key]?.enabled !== false
           return (
-            <div
-              key={section.key}
-              className='bg-background/60 rounded-xl border p-3'
-            >
+            <div key={section.key} className='border-b pb-4'>
               <div className='flex items-start justify-between gap-3'>
                 <div className='min-w-0'>
                   <p className='text-sm font-medium'>{section.title}</p>
@@ -238,11 +240,11 @@ export function SidebarModulesCard() {
                   onCheckedChange={(v) => toggleSection(section.key, v)}
                 />
               </div>
-              <div className='mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1'>
+              <div className='mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3'>
                 {section.modules.map((mod) => (
                   <div
                     key={mod.key}
-                    className={`flex min-h-16 items-center justify-between rounded-lg border p-3 ${
+                    className={`flex min-h-14 items-center justify-between rounded-xl bg-muted/55 p-3 ${
                       sectionEnabled ? '' : 'opacity-50'
                     }`}
                   >

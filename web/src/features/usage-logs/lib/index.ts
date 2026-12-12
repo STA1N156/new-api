@@ -33,6 +33,8 @@ export {
 // Filter utilities
 export { buildSearchParams, getLogCategoryLabel } from './filter'
 
+export { buildQueryParams } from '../api'
+
 // General utilities
 export {
   isDisplayableLogType,
@@ -40,7 +42,6 @@ export {
   getLogTypeConfig,
   isPerCallBilling,
   getDefaultTimeRange,
-  buildQueryParams,
   buildBaseParams,
   buildApiParams,
   fetchLogsByCategory,

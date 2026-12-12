@@ -27,7 +27,7 @@ import {
   DataTableRow,
   useDataTable,
 } from '@/components/data-table'
-import { useMediaQuery } from '@/hooks'
+import { COMPACT_TABLE_VIEW, useMediaQuery } from '@/hooks/use-media-query'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { cn } from '@/lib/utils'
 
@@ -75,8 +75,8 @@ interface UsageLogsTableProps {
 
 export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
   const { t } = useTranslation()
-  const { isAdminView: isAdmin } = useLogsViewScope()
-  const isMobile = useMediaQuery('(max-width: 640px)')
+  const { userId, isAdminView: isAdmin } = useLogsViewScope()
+  const isMobile = useMediaQuery(COMPACT_TABLE_VIEW)
   const searchParams = route.useSearch()
 
   const {
@@ -86,7 +86,7 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
     onPaginationChange,
     ensurePageInRange,
   } = useTableUrlState({
-    search: route.useSearch(),
+    search: searchParams,
     navigate: route.useNavigate(),
     pagination: { defaultPage: 1, defaultPageSize: isMobile ? 20 : 100 },
     globalFilter: { enabled: false },
@@ -121,12 +121,11 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
     queryKey: [
       'logs',
       logCategory,
+      userId,
       isAdmin,
       pagination.pageIndex + 1,
       pagination.pageSize,
-      columnFilters,
       searchParams,
-      t,
     ],
     queryFn: async () => {
       const result = await fetchLogsByCategory({
@@ -135,7 +134,6 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
         page: pagination.pageIndex + 1,
         pageSize: pagination.pageSize,
         searchParams,
-        columnFilters,
       })
 
       if (!result?.success) {
@@ -146,7 +144,11 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
       return result.data || DEFAULT_LOGS_DATA
     },
     placeholderData: (previousData, previousQuery) => {
-      if (previousQuery?.queryKey[1] === logCategory) {
+      if (
+        previousQuery?.queryKey[1] === logCategory &&
+        previousQuery.queryKey[2] === userId &&
+        previousQuery.queryKey[3] === isAdmin
+      ) {
         return previousData
       }
       return undefined
@@ -179,6 +181,7 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
 
   return (
     <DataTablePage
+      className='usage-list'
       table={table}
       columns={columns as ColumnDef<Record<string, unknown>>[]}
       isLoading={isLoadingData}

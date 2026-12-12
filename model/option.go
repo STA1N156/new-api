@@ -20,6 +20,22 @@ type Option struct {
 	Value string `json:"value"`
 }
 
+// One shared signal per revision. Both reads and replacement use OptionMapRWMutex.
+var announcementChanged = make(chan struct{})
+var presetsChanged = make(chan struct{})
+
+func PresetChanges() <-chan struct{} {
+	common.OptionMapRWMutex.RLock()
+	defer common.OptionMapRWMutex.RUnlock()
+	return presetsChanged
+}
+
+func AnnouncementChanges() <-chan struct{} {
+	common.OptionMapRWMutex.RLock()
+	defer common.OptionMapRWMutex.RUnlock()
+	return announcementChanged
+}
+
 func AllOption() ([]*Option, error) {
 	var options []*Option
 	var err error
@@ -210,6 +226,10 @@ func SyncOptions(frequency int) {
 }
 
 func validateOptionValue(key string, value string) error {
+	if key == promptPresetsKey {
+		_, err := parsePromptPresets(value)
+		return err
+	}
 	if key == "ModelDiscount" {
 		return ratio_setting.ValidateModelDiscountJSON(value)
 	}
@@ -283,6 +303,22 @@ func UpdateOptionsBulk(values map[string]string) error {
 }
 
 func updateOptionMap(key string, value string) (err error) {
+	if key == promptPresetsKey {
+		common.OptionMapRWMutex.Lock()
+		defer common.OptionMapRWMutex.Unlock()
+		if common.OptionMap[key] == value && presets.Load() != nil {
+			return nil
+		}
+		catalog, err := parsePromptPresets(value)
+		if err != nil {
+			return err
+		}
+		presets.Store(catalog)
+		close(presetsChanged)
+		presetsChanged = make(chan struct{})
+		common.OptionMap[key] = value
+		return nil
+	}
 	if key == "ModelDiscount" {
 		defer InvalidatePricingCache()
 	}
@@ -294,6 +330,10 @@ func updateOptionMap(key string, value string) (err error) {
 	}
 	common.OptionMapRWMutex.Lock()
 	defer common.OptionMapRWMutex.Unlock()
+	if (key == "console_setting.announcements" || key == "console_setting.announcements_enabled") && common.OptionMap[key] != value {
+		close(announcementChanged)
+		announcementChanged = make(chan struct{})
+	}
 	common.OptionMap[key] = value
 
 	// 检查是否是模型配置 - 使用更规范的方式处理

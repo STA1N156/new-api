@@ -16,53 +16,18 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { DashboardChartPreferences, DashboardFilters } from './types'
+import { Activity, Flame, Layers } from 'lucide-react'
 
-export const TIME_GRANULARITY_STORAGE_KEY = 'data_export_default_time'
-export const DASHBOARD_CHART_PREFERENCES_STORAGE_KEY =
-  'dashboard_models_chart_preferences'
-export const DEFAULT_TIME_GRANULARITY = 'hour' as const
-export const MAX_CHART_TREND_POINTS = 7
-
-export const DEFAULT_DASHBOARD_CHART_PREFERENCES: DashboardChartPreferences = {
-  consumptionDistributionChart: 'bar',
-  modelAnalyticsChart: 'trend',
-  defaultTimeRangeDays: 1,
-  defaultTimeGranularity: DEFAULT_TIME_GRANULARITY,
-}
-
-export const TIME_RANGE_BY_GRANULARITY = {
-  hour: 1,
-  day: 7,
-  week: 7,
+export const metrics = {
+  quota: { label: 'Consumption', icon: Flame, color: 'var(--chart-1)' },
+  count: { label: 'Requests', icon: Activity, color: 'var(--chart-2)' },
+  tokens: { label: 'Tokens', icon: Layers, color: 'var(--chart-3)' },
 } as const
-
-export const TIME_GRANULARITY_OPTIONS = [
-  { label: 'Hour', value: 'hour' },
-  { label: 'Day', value: 'day' },
-  { label: 'Week', value: 'week' },
-] as const
+export type Metric = keyof typeof metrics
 
 export const TIME_RANGE_PRESETS = [
+  { label: 'Last 6 hours', days: 0.25 },
   { label: '1 Day', days: 1 },
   { label: '3 Days', days: 3 },
   { label: '7 Days', days: 7 },
 ] as const
-
-export const CONSUMPTION_DISTRIBUTION_CHART_OPTIONS = [
-  { value: 'bar', labelKey: 'Bar Chart' },
-  { value: 'area', labelKey: 'Area Chart' },
-] as const
-
-export const MODEL_ANALYTICS_CHART_OPTIONS = [
-  { value: 'trend', labelKey: 'Call Trend' },
-  { value: 'proportion', labelKey: 'Call Count Distribution' },
-  { value: 'top', labelKey: 'Call Count Ranking' },
-] as const
-
-export const EMPTY_DASHBOARD_FILTERS: DashboardFilters = {
-  start_timestamp: undefined,
-  end_timestamp: undefined,
-  time_granularity: 'hour',
-  username: '',
-}

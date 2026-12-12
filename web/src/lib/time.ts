@@ -71,7 +71,7 @@ export function getEndOfDay(date: Date = new Date()): Date {
  */
 export function getNormalizedDateRange(
   days: number,
-  fromDate: Date = new Date()
+  fromDate: Date = new Date(Math.floor(Date.now() / 60000) * 60000)
 ): { start: Date; end: Date } {
   const end = new Date(fromDate)
   const start = new Date(fromDate)
@@ -84,12 +84,12 @@ export function getNormalizedDateRange(
 }
 
 /**
- * Calculate a rolling date range ending at the current moment.
+ * Calculate a rolling date range aligned to the current minute by default.
  * Example: 1 day means the last 24 hours, not yesterday 00:00 to today 23:59.
  */
 export function getRollingDateRange(
   days: number,
-  fromDate: Date = new Date()
+  fromDate: Date = new Date(Math.floor(Date.now() / 60000) * 60000)
 ): { start: Date; end: Date } {
   const end = new Date(fromDate)
   const start = new Date(end.getTime() - days * 24 * 60 * 60 * 1000)

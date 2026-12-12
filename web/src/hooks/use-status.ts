@@ -38,7 +38,7 @@ function getInitialStatus(): SystemStatus | undefined {
 }
 
 export function useStatus(options: { refetchInterval?: number } = {}) {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, isPlaceholderData } = useQuery({
     queryKey: ['status'],
     queryFn: async () => {
       const status = await getStatus()
@@ -78,6 +78,7 @@ export function useStatus(options: { refetchInterval?: number } = {}) {
   return {
     status: data ?? null,
     loading: isLoading,
+    isPlaceholderData,
     error,
   }
 }

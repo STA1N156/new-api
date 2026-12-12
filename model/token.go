@@ -156,7 +156,7 @@ func validateLikePattern(input string) error {
 
 const searchHardLimit = 100
 
-func SearchUserTokens(userId int, keyword string, token string, offset int, limit int) (tokens []*Token, total int64, err error) {
+func SearchUserTokens(userId int, keyword string, token string, offset int, limit int, combined bool) (tokens []*Token, total int64, err error) {
 	// model 层强制截断
 	if limit <= 0 || limit > searchHardLimit {
 		limit = searchHardLimit
@@ -172,33 +172,40 @@ func SearchUserTokens(userId int, keyword string, token string, offset int, limi
 	// 超量用户（令牌数超过上限）只允许精确搜索，禁止模糊搜索
 	maxTokens := operation_setting.GetMaxUserTokens()
 	hasFuzzy := strings.Contains(keyword, "%") || strings.Contains(token, "%")
-	if hasFuzzy {
+	partial := combined && !hasFuzzy && len(token) >= 2 && len(token) < 48
+	if hasFuzzy || partial {
 		count, err := CountUserTokens(userId)
 		if err != nil {
 			common.SysLog("failed to count user tokens: " + err.Error())
 			return nil, 0, errors.New("获取令牌数量失败")
 		}
 		if int(count) > maxTokens {
-			return nil, 0, errors.New("令牌数量超过上限，仅允许精确搜索，请勿使用 % 通配符")
+			if hasFuzzy {
+				return nil, 0, errors.New("令牌数量超过上限，仅允许精确搜索，请勿使用 % 通配符")
+			}
+		} else if partial {
+			keyword = "%" + keyword + "%"
+			token = "%" + token + "%"
 		}
 	}
-
+	namePattern, err := sanitizeLikePattern(keyword)
+	if err != nil {
+		return nil, 0, err
+	}
+	keyPattern, err := sanitizeLikePattern(token)
+	if err != nil {
+		return nil, 0, err
+	}
 	baseQuery := DB.Model(&Token{}).Where("user_id = ?", userId)
-
-	// 非空才加 LIKE 条件，空则跳过（不过滤该字段）
-	if keyword != "" {
-		keywordPattern, err := sanitizeLikePattern(keyword)
-		if err != nil {
-			return nil, 0, err
+	if combined && keyword != "" {
+		baseQuery = baseQuery.Where("(name LIKE ? ESCAPE '!' OR "+commonKeyCol+" LIKE ? ESCAPE '!')", namePattern, keyPattern)
+	} else {
+		if keyword != "" {
+			baseQuery = baseQuery.Where("name LIKE ? ESCAPE '!'", namePattern)
 		}
-		baseQuery = baseQuery.Where("name LIKE ? ESCAPE '!'", keywordPattern)
-	}
-	if token != "" {
-		tokenPattern, err := sanitizeLikePattern(token)
-		if err != nil {
-			return nil, 0, err
+		if token != "" {
+			baseQuery = baseQuery.Where(commonKeyCol+" LIKE ? ESCAPE '!'", keyPattern)
 		}
-		baseQuery = baseQuery.Where(commonKeyCol+" LIKE ? ESCAPE '!'", tokenPattern)
 	}
 
 	// 先查匹配总数（用于分页，受 maxTokens 上限保护，避免全表 COUNT）

@@ -140,10 +140,12 @@ export function useLogPriceDisplay() {
  * mine" is treated exactly like a regular user for that view.
  */
 export function useLogsViewScope() {
+  const userId = useAuthStore((state) => state.auth.user?.id)
   const canManageScope = useIsAdmin()
   const { viewScope, setViewScope } = useUsageLogsContext()
 
   return {
+    userId,
     canManageScope,
     viewScope,
     setViewScope,

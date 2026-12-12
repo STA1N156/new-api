@@ -16,9 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Shield, Key, Trash2 } from 'lucide-react'
+import { Shield, Key, Trash2, ChevronRight } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { IconBadge } from '@/components/ui/icon-badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -39,7 +41,7 @@ interface ProfileSecurityCardProps {
   loading: boolean
 }
 
-type DialogKey = 'password' | 'token' | 'delete'
+type DialogKey = 'password' | 'token'
 
 export function ProfileSecurityCard({
   profile,
@@ -72,21 +74,12 @@ export function ProfileSecurityCard({
       title: t('Change Password'),
       description: t('Update your password to keep your account secure'),
       action: () => dialogs.open('password'),
-      variant: 'default' as const,
     },
     {
       icon: Key,
       title: t('Access Token'),
       description: t('Generate and manage your API access token'),
       action: () => dialogs.open('token'),
-      variant: 'default' as const,
-    },
-    {
-      icon: Trash2,
-      title: t('Delete Account'),
-      description: t('Permanently delete your account and all data'),
-      action: () => dialogs.open('delete'),
-      variant: 'destructive' as const,
     },
   ]
 
@@ -94,30 +87,28 @@ export function ProfileSecurityCard({
     <>
       <TitledCard
         title={t('Security')}
-        description={t('Manage your security settings and account access')}
         icon={<Shield className='h-4 w-4' />}
         iconTone='success'
         disableHoverEffect
       >
-        <div className='grid grid-cols-1 gap-2.5 sm:gap-3 md:grid-cols-3'>
+        <div className='grid gap-2 sm:grid-cols-2'>
           {securityActions.map((item) => (
             <button
               key={item.title}
               type='button'
               onClick={item.action}
-              className={`flex items-center gap-3 rounded-lg border p-3 text-left md:flex-col md:gap-2 md:p-4 md:text-center ${
-                item.variant === 'destructive' ? 'border-destructive/30' : ''
-              }`}
+              className='account-action hover:bg-muted flex items-center gap-3 rounded-xl p-3 text-left'
             >
               <IconBadge tone='neutral' size='sm'>
                 <item.icon />
               </IconBadge>
-              <div className='min-w-0 md:contents'>
+              <div className='min-w-0 flex-1'>
                 <p className='text-sm font-medium'>{item.title}</p>
                 <p className='text-muted-foreground line-clamp-1 text-xs md:line-clamp-none'>
                   {item.description}
                 </p>
               </div>
+              <ChevronRight size={16} />
             </button>
           ))}
         </div>
@@ -138,14 +129,30 @@ export function ProfileSecurityCard({
           open ? dialogs.open('token') : dialogs.close('token')
         }
       />
-
-      <DeleteAccountDialog
-        open={dialogs.isOpen('delete')}
-        onOpenChange={(open) =>
-          open ? dialogs.open('delete') : dialogs.close('delete')
-        }
-        username={profile.username}
-      />
     </>
+  )
+}
+
+export function DeleteProfile({ username }: { username: string }) {
+  const [open, setOpen] = useState(false)
+  const { t } = useTranslation()
+  return (
+    <div className='flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-destructive/20 p-5'>
+      <span className='text-muted-foreground'>
+        {t('Permanently delete your account and all data')}
+      </span>
+      <Button
+        className='text-destructive'
+        variant='outline'
+        onClick={() => setOpen(true)}
+      >
+        <Trash2 /> {t('Delete Account')}
+      </Button>
+      <DeleteAccountDialog
+        open={open}
+        onOpenChange={setOpen}
+        username={username}
+      />
+    </div>
   )
 }

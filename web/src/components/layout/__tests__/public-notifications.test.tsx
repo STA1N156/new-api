@@ -29,7 +29,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { PublicLayout } from '@/components/layout/components/public-layout'
 import * as api from '@/lib/api'
-import { useNotificationStore } from '@/stores/notification-store'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
 const initialConfig = useSystemConfigStore.getState().config
@@ -37,12 +36,6 @@ let client: QueryClient
 
 beforeEach(() => {
   localStorage.clear()
-  useNotificationStore.setState({
-    lastReadNotice: '',
-    readAnnouncementKeys: [],
-    viewedBannerAnnouncementKeys: [],
-    closedUntilDate: null,
-  })
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   vi.spyOn(api, 'getNotice').mockResolvedValue({ success: true, data: '' })
   vi.spyOn(api, 'getStatus').mockResolvedValue({
@@ -65,7 +58,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-it('opens the timeline and acknowledges its banner without dismissing the scrolling announcement', async () => {
+it('keeps history in the bell without an unread banner or count', async () => {
   const rootRoute = createRootRoute({
     component: () => (
       <PublicLayout
@@ -89,8 +82,10 @@ it('opens the timeline and acknowledges its banner without dismissing the scroll
       <RouterProvider router={router} />
     </QueryClientProvider>
   )
-  expect(await screen.findByRole('status')).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: 'View' }))
+  const bell = await screen.findByRole('button', { name: 'Notifications' })
+  expect(bell).not.toHaveTextContent('1')
+  fireEvent.click(bell)
+  fireEvent.click(await screen.findByRole('tab', { name: 'Timeline' }))
   expect(await screen.findByRole('tab', { name: 'Timeline' })).toHaveAttribute(
     'aria-selected',
     'true'

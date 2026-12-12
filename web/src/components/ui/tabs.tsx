@@ -56,6 +56,7 @@ const tabsListVariants = cva(
 
 function TabsList({
   className,
+  children,
   variant = 'default',
   ...props
 }: TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>) {
@@ -63,9 +64,18 @@ function TabsList({
     <TabsPrimitive.List
       data-slot='tabs-list'
       data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
+      className={cn(
+        tabsListVariants({ variant }),
+        'relative isolate',
+        className
+      )}
       {...props}
-    />
+    >
+      {children}
+      {variant === 'default' && (
+        <TabsPrimitive.Indicator className='tab-lens' />
+      )}
+    </TabsPrimitive.List>
   )
 }
 

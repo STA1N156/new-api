@@ -38,7 +38,7 @@ export function SettingsAccordion({
 }: SettingsAccordionProps) {
   return (
     <AccordionItem value={value} className={cn(className)}>
-      <AccordionTrigger className='hover:no-underline'>
+      <AccordionTrigger className='settings-trigger hover:no-underline'>
         <div className='flex flex-col gap-1 text-left'>
           <div className='text-base font-semibold'>{title}</div>
         </div>

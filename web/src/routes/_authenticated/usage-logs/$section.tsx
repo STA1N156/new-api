@@ -20,10 +20,13 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import z from 'zod'
 
 import { UsageLogs } from '@/features/usage-logs'
+import { getDefaultTimeRange } from '@/features/usage-logs/lib/utils'
 import {
   isUsageLogsSectionId,
   USAGE_LOGS_DEFAULT_SECTION,
 } from '@/features/usage-logs/section-registry'
+import { ROLE } from '@/lib/roles'
+import { useAuthStore } from '@/stores/auth-store'
 
 const logTypeValues = ['0', '1', '2', '3', '4', '5', '6', '7'] as const
 const logTypeSearchSchema = z
@@ -50,11 +53,31 @@ const usageLogsSearchSchema = z.object({
 })
 
 export const Route = createFileRoute('/_authenticated/usage-logs/$section')({
-  beforeLoad: ({ params, search }) => {
+  beforeLoad: ({ params, search, preload }) => {
     if (!isUsageLogsSectionId(params.section)) {
       throw redirect({
         to: '/usage-logs/$section',
         params: { section: USAGE_LOGS_DEFAULT_SECTION },
+      })
+    }
+    // Pin one interval for the picker, list, summary, and subsequent pages.
+    if (
+      !preload &&
+      params.section === 'common' &&
+      search.startTime == null &&
+      search.endTime == null &&
+      (useAuthStore.getState().auth.user?.role ?? 0) >= ROLE.ADMIN
+    ) {
+      const { start, end } = getDefaultTimeRange(true)
+      throw redirect({
+        to: '/usage-logs/$section',
+        params: { section: 'common' },
+        search: {
+          ...search,
+          startTime: start.getTime(),
+          endTime: end.getTime(),
+        },
+        replace: true,
       })
     }
     // type 仅 common 使用，非 common 时清掉 URL 里的 type

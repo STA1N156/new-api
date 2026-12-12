@@ -49,7 +49,7 @@ function ModelPriceRow(props: { label?: string; price: string; unit: string }) {
   return (
     <span className='text-muted-foreground grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-0.5'>
       {props.label && <span>{props.label}</span>}
-      <span className='inline-flex min-w-0 flex-wrap items-baseline justify-self-end gap-x-1'>
+      <span className='inline-flex min-w-0 flex-wrap items-baseline gap-x-1 justify-self-end'>
         <span className='text-foreground font-mono font-semibold break-all'>
           {props.price}
         </span>
@@ -164,7 +164,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
   return (
     <div
       className={cn(
-        'bg-card group relative row-span-4 grid min-w-0 grid-rows-subgrid gap-y-3 rounded-2xl border px-4 py-3.5 transition-colors sm:px-5 sm:py-4',
+        'model-tile bg-card group relative row-span-4 grid min-w-0 grid-rows-subgrid gap-y-3 rounded-2xl border px-4 py-3.5 transition-colors sm:px-5 sm:py-4',
         'hover:border-primary/30'
       )}
     >

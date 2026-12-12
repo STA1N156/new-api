@@ -33,11 +33,13 @@ export function NavigationProgress() {
   }, [state.status])
 
   return (
-    <LoadingBar
-      color='var(--muted-foreground)'
-      ref={ref}
-      shadow={true}
-      height={2}
-    />
+    <>
+      <div
+        aria-hidden
+        className='route-veil'
+        key={state.resolvedLocation?.pathname}
+      />
+      <LoadingBar color='var(--muted-foreground)' ref={ref} shadow height={2} />
+    </>
   )
 }

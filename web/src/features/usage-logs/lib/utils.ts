@@ -73,13 +73,14 @@ export function isPerCallBilling(modelPrice?: number): boolean {
 }
 
 /**
- * Get default time range (today 00:00:00 to now + 1 hour)
+ * Admin common logs start at the beginning of the current minute. Other views start at midnight.
  */
-export function getDefaultTimeRange(): { start: Date; end: Date } {
+export function getDefaultTimeRange(admin = false): { start: Date; end: Date } {
   const now = new Date()
   const start = new Date(now)
-  start.setHours(0, 0, 0, 0)
-  const end = new Date(now.getTime() + 3600 * 1000) // +1 hour
+  if (admin) start.setSeconds(0, 0)
+  else start.setHours(0, 0, 0, 0)
+  const end = new Date((admin ? start : now).getTime() + 3_600_000)
 
   return { start, end }
 }
@@ -89,24 +90,6 @@ export function getDefaultTimeRange(): { start: Date; end: Date } {
  */
 function timestampToSeconds(ms: number): number {
   return Math.floor(ms / 1000)
-}
-
-/**
- * Build query parameters from filters
- */
-export function buildQueryParams(
-  params: Record<string, unknown>
-): URLSearchParams {
-  const queryParams = new URLSearchParams()
-
-  Object.entries(params).forEach(([key, value]) => {
-    // Keep 0 as a valid value, only filter out undefined, null, and empty string
-    if (value !== undefined && value !== null && value !== '') {
-      queryParams.append(key, String(value))
-    }
-  })
-
-  return queryParams
 }
 
 /**
@@ -168,16 +151,15 @@ export function buildBaseParams(config: {
 }
 
 /**
- * Build API params from search params and column filters (for common logs)
+ * Read applied filters only from the URL. Local table state can lag one render.
  */
 export function buildApiParams(config: {
   page: number
   pageSize: number
   searchParams: Record<string, unknown>
-  columnFilters?: Array<{ id: string; value: unknown }>
   isAdmin: boolean
 }): GetLogsParams {
-  const { page, pageSize, searchParams, columnFilters = [], isAdmin } = config
+  const { page, pageSize, searchParams, isAdmin } = config
 
   // Helper to process type parameter (single value from array)
   const processType = (value: unknown): number | undefined => {
@@ -196,7 +178,7 @@ export function buildApiParams(config: {
   }
 
   // Build base params from search params
-  const params: GetLogsParams = {
+  return {
     p: page,
     page_size: pageSize,
     ...(searchParams.type ? { type: processType(searchParams.type) } : {}),
@@ -217,36 +199,6 @@ export function buildApiParams(config: {
       : {}),
     ...buildTimeRangeParams(searchParams, false),
   }
-
-  // Override with column filters if present
-  if (columnFilters.length > 0) {
-    columnFilters.forEach(({ id, value }) => {
-      if (value === undefined || value === null || value === '') return
-
-      switch (id) {
-        case 'type':
-          params.type = processType(value)
-          break
-        case 'model_name':
-          params.model_name = String(value)
-          break
-        case 'token_name':
-          params.token_name = String(value)
-          break
-        case 'group':
-          params.group = String(value)
-          break
-        case 'channel':
-          if (isAdmin) params.channel = Number(value) || 0
-          break
-        case 'username':
-          if (isAdmin) params.username = String(value)
-          break
-      }
-    })
-  }
-
-  return params
 }
 
 // ============================================================================
@@ -259,17 +211,10 @@ export function buildApiParams(config: {
 export async function fetchLogsByCategory(
   config: FetchLogsConfig
 ): Promise<GetLogsResponse> {
-  const { logCategory, isAdmin, page, pageSize, searchParams, columnFilters } =
-    config
+  const { logCategory, isAdmin, page, pageSize, searchParams } = config
 
   if (logCategory === 'common') {
-    const params = buildApiParams({
-      page,
-      pageSize,
-      searchParams,
-      columnFilters,
-      isAdmin,
-    })
+    const params = buildApiParams(config)
     return isAdmin ? await getAllLogs(params) : await getUserLogs(params)
   }
 

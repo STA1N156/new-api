@@ -25,7 +25,7 @@ func GetPerfMetricsSummary(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "at most 20 history models per request"})
 		return
 	}
-	result, err := perfmetrics.QuerySummaryAll(hours, activeGroups, historyModels...)
+	result, err := perfmetrics.QuerySummary(hours, activeGroups, historyModels, c.Query("scope") == "page")
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,

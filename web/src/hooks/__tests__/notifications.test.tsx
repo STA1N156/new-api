@@ -17,172 +17,87 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
 
-import { AnnouncementBanner } from '@/components/announcement-banner'
-import { NotificationPopover } from '@/components/notification-popover'
-import * as api from '@/lib/api'
+import { AnnouncementPrompt } from '@/components/announcement-prompt'
 import { useNotificationStore } from '@/stores/notification-store'
-import { useSystemConfigStore } from '@/stores/system-config-store'
 
-import { useNotifications } from '../use-notifications'
-
-let client: QueryClient
-const initialConfig = useSystemConfigStore.getState().config
+const client = new QueryClient({
+  defaultOptions: { queries: { staleTime: Infinity } },
+})
 const first = {
   id: 1,
-  content: 'First timeline update',
-  publishDate: '2026-09-06',
-  type: 'info',
+  content: 'First notice',
+  publishDate: '2026-09-06T00:00:00Z',
 }
 const second = {
   id: 2,
-  content: 'Second timeline update',
-  publishDate: '2026-09-07',
-  type: 'info',
+  content: 'Latest notice',
+  publishDate: '2026-09-07T00:00:00Z',
 }
+const update = (
+  announcements: (typeof first & { confirmDelay?: number })[],
+  enabled = true
+) =>
+  client.setQueryData(['status'], {
+    announcements,
+    announcements_enabled: enabled,
+  })
 
-function NotificationCenter() {
-  const notifications = useNotifications()
-  return (
-    <>
-      <AnnouncementBanner
-        count={notifications.pendingAnnouncementCount}
-        onView={notifications.viewAnnouncementBanner}
-      />
-      <NotificationPopover
-        open={notifications.popoverOpen}
-        onOpenChange={notifications.setPopoverOpen}
-        unreadCount={notifications.unreadCount}
-        activeTab={notifications.activeTab}
-        onTabChange={notifications.setActiveTab}
-        notice={notifications.notice}
-        announcements={notifications.announcements}
-        loading={notifications.loading}
-      />
-    </>
-  )
-}
-
-function renderNotifications() {
+function show() {
   return render(
     <QueryClientProvider client={client}>
-      <NotificationCenter />
+      <AnnouncementPrompt />
     </QueryClientProvider>
   )
 }
 
-beforeEach(() => {
-  localStorage.clear()
-  useNotificationStore.setState({
-    lastReadNotice: '',
-    readAnnouncementKeys: [],
-    viewedBannerAnnouncementKeys: [],
-    closedUntilDate: null,
-  })
-  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  vi.spyOn(api, 'getNotice').mockResolvedValue({ success: true, data: '' })
-  vi.spyOn(api, 'getStatus').mockResolvedValue({
-    announcements_enabled: true,
-    announcements: [first],
-  })
-})
-
 afterEach(() => {
+  vi.useRealTimers()
   client.clear()
-  useSystemConfigStore.getState().setConfig(initialConfig)
+  useNotificationStore.setState({ acknowledged: {}, legacyKeys: [] })
   localStorage.clear()
 })
 
-it('keeps the banner through bell viewing and remount, and dismisses only after View opens the timeline', async () => {
-  const page = renderNotifications()
-  expect(await screen.findByRole('status')).toHaveTextContent(
-    'New system announcements (1)'
-  )
-  fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
-  fireEvent.click(await screen.findByRole('tab', { name: 'Timeline' }))
-  expect(await screen.findByText('First timeline update')).toBeVisible()
-  expect(screen.getByRole('status')).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+it('requires three seconds and explicit confirmation of only the latest announcement', () => {
+  vi.useFakeTimers()
+  update([second, first])
+  const page = show()
+  expect(screen.queryByText(first.content)).not.toBeInTheDocument()
+  const button = screen.getByRole('button', { name: /Got it/ })
+  expect(button).toBeDisabled()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  act(() => vi.advanceTimersByTime(2999))
+  expect(button).toBeDisabled()
+  act(() => vi.advanceTimersByTime(1))
+  expect(button).toBeEnabled()
+  fireEvent.click(button)
+  expect(screen.queryByText(second.content)).not.toBeInTheDocument()
   page.unmount()
-
-  const nextPage = renderNotifications()
-  expect(await screen.findByRole('status')).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: 'View' }))
-  expect(await screen.findByRole('tab', { name: 'Timeline' })).toHaveAttribute(
-    'aria-selected',
-    'true'
-  )
-  expect(screen.getByText('First timeline update')).toBeVisible()
-  expect(screen.queryByRole('status')).not.toBeInTheDocument()
-  nextPage.unmount()
-  renderNotifications()
-  expect(screen.queryByRole('status')).not.toBeInTheDocument()
-  expect(
-    JSON.parse(localStorage.getItem('notification-storage') ?? '{}').state
-      .viewedBannerAnnouncementKeys
-  ).toEqual(['id:1'])
+  update([first])
+  show()
+  expect(screen.queryByText(first.content)).not.toBeInTheDocument()
 })
 
-it('shows the banner again when a later update arrives after viewing the previous one', async () => {
-  useNotificationStore.setState({
-    viewedBannerAnnouncementKeys: ['id:1'],
-    readAnnouncementKeys: ['id:1'],
-  })
-  renderNotifications()
-  await waitFor(() => expect(api.getStatus).toHaveBeenCalled())
-  expect(screen.queryByRole('status')).not.toBeInTheDocument()
-  vi.mocked(api.getStatus).mockResolvedValue({
-    announcements_enabled: true,
-    announcements: [second, first],
-  })
+it('restarts the countdown when a newer announcement arrives and honors the visibility setting', async () => {
+  vi.useFakeTimers()
+  update([{ ...first, confirmDelay: 0 }])
+  show()
+  expect(screen.getByRole('button', { name: /Got it/ })).toBeEnabled()
   await act(async () => {
-    await client.invalidateQueries({ queryKey: ['status'] })
+    update([{ ...second, confirmDelay: 5 }, first])
+    await vi.advanceTimersByTimeAsync(1)
   })
-  expect(await screen.findByRole('status')).toHaveTextContent(
-    'New system announcements (1)'
-  )
-})
-
-it.each([false, true])(
-  'does not show a timeline banner for plain notices when announcements enabled is %s',
-  async (enabled) => {
-    vi.mocked(api.getStatus).mockResolvedValue({
-      announcements_enabled: enabled,
-      announcements: enabled ? [] : [first],
-    })
-    vi.mocked(api.getNotice).mockResolvedValue({
-      success: true,
-      data: 'A plain notice',
-    })
-    renderNotifications()
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Notifications' })
-      ).toHaveTextContent('1')
-    )
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
-  }
-)
-
-it('migrates previously read announcements without showing them as new', async () => {
-  localStorage.setItem(
-    'notification-storage',
-    JSON.stringify({
-      version: 0,
-      state: {
-        readAnnouncementKeys: ['id:1'],
-        lastReadNotice: '',
-        closedUntilDate: null,
-      },
-    })
-  )
-  await useNotificationStore.persist.rehydrate()
-  renderNotifications()
-  await waitFor(() => expect(api.getStatus).toHaveBeenCalled())
-  expect(useNotificationStore.getState().viewedBannerAnnouncementKeys).toEqual([
-    'id:1',
-  ])
-  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Got it/ })).toBeDisabled()
+  expect(screen.getByText(second.content)).toBeVisible()
+  act(() => vi.advanceTimersByTime(3000))
+  expect(screen.getByRole('button', { name: /Got it/ })).toBeDisabled()
+  act(() => vi.advanceTimersByTime(2000))
+  expect(screen.getByRole('button', { name: /Got it/ })).toBeEnabled()
+  await act(async () => {
+    update([second], false)
+    await vi.advanceTimersByTimeAsync(1)
+  })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })

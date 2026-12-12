@@ -83,7 +83,7 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
     <PageFooterProvider container={footerContainer}>
       <Main>
         <div
-          className={`shrink-0 px-3 pt-3 pb-2.5 sm:px-4 sm:pt-5 sm:pb-3 ${props.headerClassName ?? ''}`}
+          className={`page-toolbar shrink-0 px-3 pt-3 pb-2.5 sm:px-4 sm:pt-5 sm:pb-3 ${props.headerClassName ?? ''}`}
         >
           {breadcrumb != null && (
             <div className='mb-2 sm:mb-3'>{breadcrumb}</div>
@@ -95,7 +95,7 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
               </h2>
             </div>
             {actions != null && (
-              <div className='flex shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-x-4'>
+              <div className='flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-x-4'>
                 {actions}
               </div>
             )}

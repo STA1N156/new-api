@@ -121,7 +121,7 @@ export function HourlyChart(props: HourlyChartProps) {
   return (
     <section
       aria-label={props.title}
-      className='bg-card min-w-0 rounded-2xl border p-4 shadow-xs sm:p-5'
+      className='prism-panel bg-card min-w-0 rounded-2xl border p-4 shadow-xs sm:p-5'
     >
       <div className='flex items-center justify-between gap-3'>
         <h3 className='text-muted-foreground text-sm font-medium'>

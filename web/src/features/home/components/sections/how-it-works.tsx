@@ -16,75 +16,67 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Settings, Zap, BarChart3 } from 'lucide-react'
+import { CherryStudio } from '@lobehub/icons'
+import { BookOpen, ArrowUpRight, KeyRound, Activity, Cable } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { AnimateInView } from '@/components/animate-in-view'
+import { useStatus } from '@/hooks/use-status'
+
+import { HeroTerminalDemo } from '../hero-terminal-demo'
 
 export function HowItWorks() {
   const { t } = useTranslation()
-
+  const { status } = useStatus()
+  const docs =
+    (status?.docs_link as string | undefined) || 'https://docs.newapi.pro'
   const steps = [
-    {
-      num: '1',
-      title: t('Configure'),
-      desc: t(
-        'Add your API keys, set up channels and configure access permissions'
-      ),
-      icon: <Settings className='size-6' strokeWidth={1.5} />,
-    },
-    {
-      num: '2',
-      title: t('Connect'),
-      desc: t(
-        'Connect through OpenAI, Claude, Gemini, and other compatible API routes'
-      ),
-      icon: <Zap className='size-6' strokeWidth={1.5} />,
-    },
-    {
-      num: '3',
-      title: t('Monitor'),
-      desc: t('Track usage, costs and performance with real-time analytics'),
-      icon: <BarChart3 className='size-6' strokeWidth={1.5} />,
-    },
-  ]
+    [KeyRound, t('Create an API key in the console.')],
+    [
+      Cable,
+      t('Enter the API address and key in your app, then choose a model.'),
+    ],
+    [Activity, t('Check each request and its cost in usage logs.')],
+  ] as const
 
   return (
-    <section className='border-border/40 relative z-10 border-t px-6 py-24 md:py-32'>
-      <div className='mx-auto max-w-6xl'>
-        <AnimateInView className='mb-16 text-center md:mb-20'>
-          <p className='text-muted-foreground mb-3 text-xs font-medium tracking-widest uppercase'>
-            {t('How It Works')}
-          </p>
-          <h2 className='text-2xl font-bold tracking-tight md:text-3xl'>
-            {t('Three steps to get started')}
-          </h2>
-        </AnimateInView>
-
-        <div className='grid gap-8 md:grid-cols-3 md:gap-12'>
-          {steps.map((step, i) => (
-            <AnimateInView
-              key={step.num}
-              delay={i * 150}
-              animation='fade-up'
-              className='relative flex flex-col items-center text-center'
-            >
-              <div className='relative mb-6'>
-                <div className='text-muted-foreground border-border/50 bg-muted/30 flex size-16 items-center justify-center rounded-2xl border transition-colors'>
-                  {step.icon}
-                </div>
-                <div className='bg-foreground text-background absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full text-xs font-bold'>
-                  {step.num}
-                </div>
-              </div>
-              <h3 className='mb-2 text-base font-semibold'>{step.title}</h3>
-              <p className='text-muted-foreground max-w-[240px] text-sm leading-relaxed'>
-                {step.desc}
-              </p>
-            </AnimateInView>
+    <section className='gateway-guide'>
+      <AnimateInView>
+        <h2>{t('Three steps to get started')}</h2>
+        <ol>
+          {steps.map(([Icon, label]) => (
+            <li key={label}>
+              <Icon size={19} aria-hidden />
+              {label}
+            </li>
           ))}
+        </ol>
+        <div className='gateway-links'>
+          <a href={docs} target='_blank' rel='noopener noreferrer'>
+            <BookOpen size={17} />
+            {t('Docs')}
+            <ArrowUpRight size={14} />
+          </a>
+          <a
+            href='https://cherry-ai.com'
+            target='_blank'
+            rel='noopener noreferrer'
+          >
+            <CherryStudio.Color size={18} /> Cherry Studio{' '}
+            <ArrowUpRight size={14} />
+          </a>
+          <a
+            href='https://ccswitch.io'
+            target='_blank'
+            rel='noopener noreferrer'
+          >
+            CC Switch <ArrowUpRight size={14} />
+          </a>
         </div>
-      </div>
+      </AnimateInView>
+      <AnimateInView delay={90} className='min-w-0'>
+        <HeroTerminalDemo />
+      </AnimateInView>
     </section>
   )
 }

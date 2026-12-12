@@ -24,6 +24,7 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 
 	"github.com/gin-gonic/gin"
+	"github.com/tidwall/sjson"
 	"gorm.io/gorm"
 )
 
@@ -510,6 +511,10 @@ func GetSelf(c *gin.Context) {
 // administrator-only remarks.
 func buildSelfUserData(user *model.User) map[string]interface{} {
 	userSetting := user.GetSetting()
+	rawSetting := user.Setting
+	if userSetting.PromptPresetID == "" && strings.Contains(rawSetting, `"prompt_preset_id"`) {
+		rawSetting, _ = sjson.Delete(rawSetting, "prompt_preset_id")
+	}
 	inviteCount, err := model.CountInvitedUsers(user.Id)
 	if err != nil {
 		common.SysError("failed to count invited users: " + err.Error())
@@ -543,7 +548,7 @@ func buildSelfUserData(user *model.User) map[string]interface{} {
 		"aff_topup_reward_percent": model.InviteTopUpRewardPercent,
 		"inviter_id":               user.InviterId,
 		"linux_do_id":              user.LinuxDOId,
-		"setting":                  user.Setting,
+		"setting":                  rawSetting,
 		"stripe_customer":          user.StripeCustomer,
 		"sidebar_modules":          userSetting.SidebarModules, // 正确提取sidebar_modules字段
 		"permissions":              permissions,
@@ -595,6 +600,7 @@ func generateDefaultSidebarConfig(userRole int) string {
 		"detail":     true,
 		"token":      true,
 		"log":        true,
+		"presets":    true,
 		"midjourney": true,
 		"task":       true,
 	}
@@ -1507,6 +1513,7 @@ func UpdateUserSetting(c *gin.Context) {
 
 	// 构建设置
 	settings := dto.UserSetting{
+		PromptPresetID:                   existingSettings.PromptPresetID,
 		NotifyType:                       req.NotifyType,
 		UpstreamModelUpdateNotifyEnabled: upstreamModelUpdateNotifyEnabled,
 		AcceptUnsetRatioModel:            req.AcceptUnsetModelRatioModel,

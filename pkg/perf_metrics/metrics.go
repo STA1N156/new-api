@@ -124,7 +124,7 @@ func Query(params QueryParams) (QueryResult, error) {
 	return buildQueryResult(params.Model, merged), nil
 }
 
-func QuerySummaryAll(hours int, groups []string, historyModels ...string) (SummaryAllResult, error) {
+func QuerySummary(hours int, groups, historyModels []string, pageOnly bool) (SummaryAllResult, error) {
 	if hours <= 0 {
 		hours = 24
 	}
@@ -137,7 +137,11 @@ func QuerySummaryAll(hours int, groups []string, historyModels ...string) (Summa
 	historyModelsSet := allowedGroupSet(historyModels)
 	const historyLimit = 256
 
-	rows, err := model.GetPerfMetricsSummaryBucketsAll(startTs, endTs, groups)
+	var visible []string
+	if pageOnly && len(historyModels) > 0 {
+		visible = historyModels
+	}
+	rows, err := model.GetPerfMetricsSummaryBuckets(startTs, endTs, groups, visible)
 	if err != nil {
 		return SummaryAllResult{}, err
 	}
@@ -158,6 +162,9 @@ func QuerySummaryAll(hours int, groups []string, historyModels ...string) (Summa
 
 	hotBuckets.Range(func(key, value any) bool {
 		k := key.(bucketKey)
+		if _, ok := historyModelsSet[k.model]; len(visible) > 0 && !ok {
+			return true
+		}
 		if k.bucketTs > endTs {
 			return true
 		}
@@ -182,19 +189,20 @@ func QuerySummaryAll(hours int, groups []string, historyModels ...string) (Summa
 	})
 
 	// Only the visible cards request history. Keep window totals separate from older status samples.
+	var missing []string
 	for name := range historyModelsSet {
 		if len(modelBuckets[name]) < historyLimit {
-			older, err := model.GetRecentPerfMetricBuckets(name, startTs, groups, historyLimit)
-			if err != nil {
-				return SummaryAllResult{}, err
-			}
-			for _, row := range older {
-				mergeModelBucket(modelBuckets, name, row.BucketTs, counters{
-					requestCount: row.RequestCount,
-					successCount: row.SuccessCount,
-				})
-			}
+			missing = append(missing, name)
 		}
+	}
+	older, err := model.GetRecentPerfMetricBuckets(missing, startTs, groups, historyLimit)
+	if err != nil {
+		return SummaryAllResult{}, err
+	}
+	for _, row := range older {
+		mergeModelBucket(modelBuckets, row.ModelName, row.BucketTs, counters{requestCount: row.RequestCount, successCount: row.SuccessCount})
+	}
+	for name := range historyModelsSet {
 		if _, ok := totals[name]; !ok && len(modelBuckets[name]) > 0 {
 			totals[name] = counters{}
 		}

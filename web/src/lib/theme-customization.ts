@@ -25,6 +25,11 @@ For commercial licensing, please contact support@quantumnous.com
 
 export const THEME_PRESETS = [
   {
+    value: 'prism',
+    name: 'Cocoa',
+    swatches: ['#ffdda8', '#954619'],
+  },
+  {
     value: 'default',
     name: 'Default',
     swatches: ['oklch(0.72 0.18 250)', 'oklch(0.7 0.12 280)'],
@@ -116,7 +121,7 @@ export type ThemeCustomization = {
 }
 
 export const DEFAULT_THEME_CUSTOMIZATION: ThemeCustomization = {
-  preset: 'anthropic',
+  preset: 'prism',
   font: 'default',
   radius: 'default',
   scale: 'default',
@@ -155,7 +160,7 @@ export const CONTENT_LAYOUT_VALUES: ReadonlySet<ContentLayout> = new Set([
 ])
 
 export const THEME_COOKIE_KEYS = {
-  // Start everyone on Anthropic once; later manual choices remain persistent.
+  // Keep previously selected presets when the default changes.
   preset: 'theme_preset_v2',
   font: 'theme_font',
   radius: 'theme_radius',

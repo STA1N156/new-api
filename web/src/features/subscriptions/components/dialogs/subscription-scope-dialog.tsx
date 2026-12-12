@@ -33,6 +33,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { getPricing } from '@/features/pricing/api'
 import { getDisplayGroupRatio } from '@/features/pricing/lib/model-helpers'
 import { formatQuotaWithCurrency, getCurrencyDisplay } from '@/lib/currency'
+import { compareModelNames } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { formatQuotaPeriodLabel, getPlanQuotaRows } from '../../lib/format'
@@ -66,9 +67,7 @@ export function SubscriptionScopeDialog({
   )
   const names = [
     ...(restricted ? plan.allowed_models || [] : models.keys()),
-  ].sort((a, b) =>
-    a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' })
-  )
+  ].sort(compareModelNames)
   const visibleModels = names
     .map((name) => {
       const model = models.get(name)

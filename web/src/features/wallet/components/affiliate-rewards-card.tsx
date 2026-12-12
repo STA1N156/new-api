@@ -41,7 +41,10 @@ export function AffiliateRewardsCard(props: AffiliateRewardsCardProps) {
   const { t } = useTranslation()
   if (props.loading) {
     return (
-      <Card data-card-hover='false' className='ring-border/70 py-0 shadow-none'>
+      <Card
+        data-card-hover='false'
+        className='invite-panel ring-border/70 py-0 shadow-none'
+      >
         <CardContent className='space-y-4 p-4 sm:p-5'>
           <Skeleton className='h-6 w-32' />
           <Skeleton className='h-24 w-full rounded-lg' />
@@ -58,7 +61,10 @@ export function AffiliateRewardsCard(props: AffiliateRewardsCardProps) {
   const compliant = props.complianceConfirmed !== false
 
   return (
-    <Card data-card-hover='false' className='ring-border/70 py-0 shadow-none'>
+    <Card
+      data-card-hover='false'
+      className='invite-panel ring-border/70 py-0 shadow-none'
+    >
       <CardContent className='space-y-5 p-4 sm:p-5'>
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <div className='flex items-center gap-2.5'>

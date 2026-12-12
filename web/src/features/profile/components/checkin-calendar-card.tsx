@@ -59,7 +59,7 @@ export function CheckinCalendarCard({
   turnstileEnabled,
   turnstileSiteKey,
 }: CheckinCalendarCardProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [currentMonth, setCurrentMonth] = useState(() => {
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), 1)
@@ -217,7 +217,13 @@ export function CheckinCalendarCard({
     return days
   }, [currentMonth])
 
-  const weekDays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+  const weekday = new Intl.DateTimeFormat(
+    i18n.language.replace(/^zh(CN|TW)$/, 'zh-$1'),
+    { weekday: 'short' }
+  )
+  const weekDays = Array.from({ length: 7 }, (_, i) =>
+    weekday.format(new Date(2023, 0, i + 1))
+  )
 
   if (!checkinEnabled) {
     return null
@@ -474,7 +480,6 @@ export function CheckinCalendarCard({
                     <li>
                       {t('Rewards will be added directly to your balance')}
                     </li>
-                    <li>{t('Do not repeat check-in; only once per day')}</li>
                   </ul>
                 </div>
               </div>

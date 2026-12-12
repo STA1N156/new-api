@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
 import { type ReactNode, useState, useEffect } from 'react'
 
 import { Badge } from '@/components/ui/badge'
@@ -122,10 +123,20 @@ function NavBadge({ children }: { children: ReactNode }) {
  */
 function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
   const { isMobile, setOpenMobile } = useSidebar()
+  const active = checkIsActive(href, item)
+  const reduced = useReducedMotion()
   return (
     <SidebarMenuItem>
+      {active && !isMobile && !reduced && (
+        <motion.div
+          aria-hidden
+          className='rail-lens'
+          layoutId='active-navigation'
+          transition={{ type: 'spring', stiffness: 430, damping: 36 }}
+        />
+      )}
       <SidebarMenuButton
-        isActive={checkIsActive(href, item)}
+        isActive={active}
         tooltip={item.title}
         render={
           <Link

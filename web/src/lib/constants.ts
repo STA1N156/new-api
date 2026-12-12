@@ -21,8 +21,16 @@ For commercial licensing, please contact support@quantumnous.com
  */
 
 // System Configuration Defaults
+export const DEFAULT_ANNOUNCEMENT_DELAY = 3
 export const DEFAULT_SYSTEM_NAME = 'STA1N API'
-export const DEFAULT_LOGO = '/logo.png'
+export const DEFAULT_LOGO = '/logo.png?v=cookie-811faa03'
+
+export function getSystemLogo(url?: string) {
+  const value = url?.trim()
+  return !value || /^\/(?:logo\.png|favicon\.ico)(?:[?#]|$)/i.test(value)
+    ? DEFAULT_LOGO
+    : value
+}
 
 export function getSystemDisplayName(name?: string): string {
   const value = name?.trim()

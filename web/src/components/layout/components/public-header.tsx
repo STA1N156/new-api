@@ -20,7 +20,6 @@ import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { AnnouncementBanner } from '@/components/announcement-banner'
 import { Dialog } from '@/components/dialog'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { NotificationPopover } from '@/components/notification-popover'
@@ -77,7 +76,6 @@ export function PublicHeader(props: PublicHeaderProps) {
 
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [authPromptTarget, setAuthPromptTarget] =
     useState<AuthPromptTarget | null>(null)
@@ -103,16 +101,15 @@ export function PublicHeader(props: PublicHeaderProps) {
   const links = dynamicLinks.length > 0 ? dynamicLinks : navLinks
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
-  useEffect(() => {
-    document.body.style.overflow = mobileOpen ? 'hidden' : ''
+    if (!mobileOpen) return
+    const desktop = window.matchMedia('(min-width: 1024px)')
+    const closeMenu = () => setMobileOpen(false)
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    desktop.addEventListener('change', closeMenu)
     return () => {
-      document.body.style.overflow = ''
+      desktop.removeEventListener('change', closeMenu)
+      document.body.style.overflow = previous
     }
   }, [mobileOpen])
 
@@ -180,30 +177,12 @@ export function PublicHeader(props: PublicHeaderProps) {
   return (
     <>
       <header className='pointer-events-none fixed inset-x-0 top-0 z-50'>
-        {showNotifications && showBanners && (
-          <AnnouncementBanner
-            count={notifications.pendingAnnouncementCount}
-            onView={notifications.viewAnnouncementBanner}
-          />
-        )}
-        <div
-          className={cn(
-            'pointer-events-auto mx-auto transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]',
-            scrolled ? 'max-w-[52rem] px-3 pt-3' : 'max-w-7xl px-4 pt-0 md:px-6'
-          )}
-        >
-          <nav
-            className={cn(
-              'flex items-center justify-between transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]',
-              scrolled
-                ? 'bg-background/60 ring-border/50 h-12 rounded-2xl pr-1.5 pl-4 shadow-[0_2px_16px_-6px_rgba(0,0,0,0.08),0_0_0_0.5px_rgba(0,0,0,0.02)] ring-[0.5px] backdrop-blur-2xl dark:shadow-[0_2px_16px_-6px_rgba(0,0,0,0.4)]'
-                : 'h-16 px-2'
-            )}
-          >
+        <div className='public-bar-wrap'>
+          <nav className='site-bar public-bar pointer-events-auto flex items-center justify-between'>
             {/* Logo */}
             <Link
               to={homeUrl}
-              className='group flex shrink-0 items-center gap-2.5'
+              className='brand-home group flex shrink-0 items-center gap-2.5'
             >
               <div className='flex size-7 shrink-0 items-center justify-center transition-all duration-300 group-hover:scale-105'>
                 {loading ? (
@@ -226,7 +205,7 @@ export function PublicHeader(props: PublicHeaderProps) {
 
             {/* Desktop nav */}
             <div className='flex items-center gap-2'>
-              <div className='hidden items-center gap-0.5 md:flex'>
+              <div className='public-links hidden items-center gap-0.5 lg:flex'>
                 {links.map((link) => {
                   const isActive = pathname === link.href
                   if (link.external) {
@@ -252,6 +231,7 @@ export function PublicHeader(props: PublicHeaderProps) {
                     <Link
                       key={`${link.href}:${link.title}`}
                       to={link.href}
+                      aria-current={isActive ? 'page' : undefined}
                       disabled={link.disabled}
                       onClick={(event) => handleNavLinkClick(event, link)}
                       className={cn(
@@ -266,13 +246,19 @@ export function PublicHeader(props: PublicHeaderProps) {
                     </Link>
                   )
                 })}
-
-                {(showLanguageSwitcher ||
-                  showThemeSwitch ||
-                  showNotifications) && (
-                  <div className='bg-border/40 mx-2 h-4 w-px' />
-                )}
-
+              </div>
+              {showNotifications && (
+                <NotificationPopover
+                  open={notifications.popoverOpen}
+                  onOpenChange={notifications.setPopoverOpen}
+                  activeTab={notifications.activeTab}
+                  onTabChange={notifications.setActiveTab}
+                  notice={notifications.notice}
+                  announcements={notifications.announcements}
+                  loading={notifications.loading}
+                />
+              )}
+              <div className='hidden items-center gap-1 lg:flex'>
                 {showLanguageSwitcher && <LanguageSwitcher />}
                 {showThemeSwitch && <ThemeSwitch />}
                 {showAuthButtons && (
@@ -293,20 +279,8 @@ export function PublicHeader(props: PublicHeaderProps) {
                 )}
               </div>
 
-              {showNotifications && (
-                <NotificationPopover
-                  open={notifications.popoverOpen}
-                  onOpenChange={notifications.setPopoverOpen}
-                  unreadCount={notifications.unreadCount}
-                  activeTab={notifications.activeTab}
-                  onTabChange={notifications.setActiveTab}
-                  notice={notifications.notice}
-                  announcements={notifications.announcements}
-                  loading={notifications.loading}
-                />
-              )}
               {/* Mobile: compact actions + hamburger */}
-              <div className='flex items-center gap-2 md:hidden'>
+              <div className='flex items-center gap-2 lg:hidden'>
                 {showThemeSwitch && <ThemeSwitch />}
                 {showAuthButtons && !loading && isAuthenticated && (
                   <ProfileDropdown />
@@ -317,6 +291,7 @@ export function PublicHeader(props: PublicHeaderProps) {
                   size='icon'
                   className='size-9'
                   onClick={() => setMobileOpen((v) => !v)}
+                  aria-expanded={mobileOpen}
                   aria-label={t('Toggle navigation menu')}
                 >
                   <div className='relative size-4'>
@@ -349,14 +324,15 @@ export function PublicHeader(props: PublicHeaderProps) {
 
       {/* Mobile full-screen overlay */}
       <div
+        inert={!mobileOpen}
         className={cn(
-          'bg-background/98 fixed inset-0 z-40 backdrop-blur-2xl transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] md:pointer-events-none md:hidden',
+          'bg-background/98 fixed inset-0 z-40 backdrop-blur-2xl transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:hidden',
           mobileOpen
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'
         )}
       >
-        <div className='flex h-full flex-col justify-between px-8 pt-[var(--public-content-top,5rem)] pb-10'>
+        <div className='flex h-full flex-col justify-between gap-5 overflow-y-auto px-8 pt-[var(--public-content-top,5rem)] pb-10'>
           <nav className='flex flex-col gap-1'>
             {links.map((link, i) => {
               const isActive = pathname === link.href

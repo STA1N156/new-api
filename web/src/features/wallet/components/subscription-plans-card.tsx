@@ -513,7 +513,7 @@ export function SubscriptionPlansCard({
                 <Card
                   key={plan.id}
                   data-card-hover='false'
-                  className='border-border/60 gap-0 rounded-xl border bg-transparent py-0 shadow-none ring-0'
+                  className='subscription-offer border-border/60 gap-0 rounded-xl border bg-transparent py-0 shadow-none ring-0'
                 >
                   <CardContent className='flex h-full flex-col p-3.5 sm:p-4'>
                     <div className='mb-2 min-w-0'>

@@ -14,6 +14,8 @@ import (
 func SetApiRouter(router *gin.Engine) {
 	apiRouter := router.Group("/api")
 	apiRouter.Use(middleware.RouteTag("api"))
+	// Event streams must flush immediately, before the gzip middleware.
+	apiRouter.GET("/announcements/stream", middleware.GlobalAPIRateLimit(), controller.StreamAnnouncements)
 	apiRouter.Use(gzip.Gzip(gzip.DefaultCompression))
 	apiRouter.Use(middleware.BodyStorageCleanup()) // 清理请求体存储
 	apiRouter.Use(middleware.GlobalAPIRateLimit())
@@ -152,6 +154,12 @@ func SetApiRouter(router *gin.Engine) {
 			}
 		}
 
+		apiRouter.GET("/prompt-presets", middleware.UserAuth(), middleware.DisableCache(), controller.GetPromptPresets)
+		apiRouter.PUT("/prompt-presets/active", middleware.UserAuth(), controller.SelectPromptPreset)
+		apiRouter.PUT("/prompt-presets/order", middleware.AdminAuth(), controller.ReorderPromptPresets)
+		apiRouter.POST("/prompt-presets", middleware.AdminAuth(), controller.SavePromptPreset)
+		apiRouter.DELETE("/prompt-presets/:id", middleware.AdminAuth(), controller.SavePromptPreset)
+
 		// Subscription billing (plans, purchase, admin management)
 		subscriptionRoute := apiRouter.Group("/subscription")
 		subscriptionRoute.Use(middleware.UserAuth())
@@ -239,6 +247,7 @@ func SetApiRouter(router *gin.Engine) {
 		{
 			tokenRoute.GET("/", controller.GetAllTokens)
 			tokenRoute.GET("/search", middleware.SearchRateLimit(), controller.SearchTokens)
+			tokenRoute.POST("/search", middleware.SearchRateLimit(), controller.SearchTokens)
 			tokenRoute.GET("/auto-groups", controller.GetTokenAutoGroups)
 			tokenRoute.GET("/:id", controller.GetToken)
 			tokenRoute.POST("/:id/key", middleware.CriticalRateLimit(), middleware.DisableCache(), controller.GetTokenKey)

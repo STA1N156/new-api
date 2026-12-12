@@ -21,7 +21,6 @@ import {
   CardStaggerItem,
 } from '@/components/page-transition'
 import { ROLE } from '@/lib/roles'
-import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { useDashboardContentVisibility } from '../../hooks/use-status-data'
@@ -41,60 +40,27 @@ export function OverviewDashboard() {
     uptimeKuma: showUptimePanel,
   } = useDashboardContentVisibility()
   const isAdmin = Boolean(user?.role && user.role >= ROLE.ADMIN)
-  const showLeftContentPanels =
-    isAdmin || showApiInfoPanel || showAnnouncementsPanel || showFAQPanel
-  const showContentPanels = showLeftContentPanels || showUptimePanel
+  const panels = [
+    showApiInfoPanel && <ApiInfoPanel key='api' />,
+    showAnnouncementsPanel && <AnnouncementsPanel key='news' />,
+    showFAQPanel && <FAQPanel key='faq' />,
+    showUptimePanel && <UptimePanel key='uptime' />,
+  ]
 
   return (
-    <div className='flex flex-col gap-4'>
+    <div className='overview-page flex flex-col gap-4'>
       <SummaryCards />
-
-      {showContentPanels && (
-        <CardStaggerContainer
-          className={cn(
-            'grid grid-cols-1 gap-4',
-            showLeftContentPanels &&
-              showUptimePanel &&
-              'xl:grid-cols-[minmax(0,1fr)_22rem]'
-          )}
-        >
-          {showLeftContentPanels && (
-            <div
-              className={cn(
-                'grid min-w-0 grid-cols-1 gap-4',
-                (showApiInfoPanel || showAnnouncementsPanel || showFAQPanel) &&
-                  'lg:grid-cols-2'
-              )}
-            >
-              {isAdmin && (
-                <CardStaggerItem className='lg:col-span-2'>
-                  <PerformanceHealthPanel />
-                </CardStaggerItem>
-              )}
-              {showApiInfoPanel && (
-                <CardStaggerItem>
-                  <ApiInfoPanel />
-                </CardStaggerItem>
-              )}
-              {showAnnouncementsPanel && (
-                <CardStaggerItem>
-                  <AnnouncementsPanel />
-                </CardStaggerItem>
-              )}
-              {showFAQPanel && (
-                <CardStaggerItem>
-                  <FAQPanel />
-                </CardStaggerItem>
-              )}
-            </div>
-          )}
-          {showUptimePanel && (
-            <CardStaggerItem>
-              <UptimePanel />
-            </CardStaggerItem>
-          )}
-        </CardStaggerContainer>
-      )}
+      {isAdmin && <PerformanceHealthPanel />}
+      <CardStaggerContainer className='overview-panels'>
+        {panels.map(
+          (panel) =>
+            panel && (
+              <CardStaggerItem key={panel.key} className='min-w-0'>
+                {panel}
+              </CardStaggerItem>
+            )
+        )}
+      </CardStaggerContainer>
     </div>
   )
 }

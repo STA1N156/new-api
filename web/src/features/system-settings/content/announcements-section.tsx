@@ -60,6 +60,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { DEFAULT_ANNOUNCEMENT_DELAY } from '@/lib/constants'
 import dayjs from '@/lib/dayjs'
 
 import { SettingsSwitchField } from '../components/settings-form-layout'
@@ -70,6 +71,7 @@ type Announcement = {
   id: number
   content: string
   publishDate: string
+  confirmDelay?: number
   type: 'default' | 'ongoing' | 'success' | 'warning' | 'error'
   extra?: string
 }
@@ -85,6 +87,7 @@ const announcementSchema = z.object({
     .min(1, 'Content is required')
     .max(500, 'Content must be less than 500 characters'),
   publishDate: z.string().min(1, 'Publish date is required'),
+  confirmDelay: z.number().int().nonnegative(),
   type: z.enum(['default', 'ongoing', 'success', 'warning', 'error']),
   extra: z
     .string()
@@ -105,7 +108,7 @@ const typeOptions = [
   },
   {
     value: 'ongoing',
-    label: 'Ongoing',
+    label: 'In Progress',
     color: 'bg-blue-500',
     badgeVariant: 'info' as const,
   },
@@ -150,6 +153,7 @@ export function AnnouncementsSection({
     defaultValues: {
       content: '',
       publishDate: new Date().toISOString(),
+      confirmDelay: DEFAULT_ANNOUNCEMENT_DELAY,
       type: 'default',
       extra: '',
     },
@@ -193,6 +197,7 @@ export function AnnouncementsSection({
     form.reset({
       content: '',
       publishDate: new Date().toISOString(),
+      confirmDelay: DEFAULT_ANNOUNCEMENT_DELAY,
       type: 'default',
       extra: '',
     })
@@ -204,6 +209,7 @@ export function AnnouncementsSection({
     form.reset({
       content: announcement.content,
       publishDate: announcement.publishDate,
+      confirmDelay: announcement.confirmDelay ?? DEFAULT_ANNOUNCEMENT_DELAY,
       type: announcement.type,
       extra: announcement.extra || '',
     })
@@ -257,7 +263,10 @@ export function AnnouncementsSection({
       )
       toast.success(t('Announcement updated. Click "Save Settings" to apply.'))
     } else {
-      const newId = Math.max(...announcements.map((item) => item.id), 0) + 1
+      const newId = Math.max(
+        Date.now(),
+        ...announcements.map((item) => item.id + 1)
+      )
       setAnnouncements((prev) => [...prev, { id: newId, ...values }])
       toast.success(t('Announcement added. Click "Save Settings" to apply.'))
     }
@@ -399,19 +408,18 @@ export function AnnouncementsSection({
             {
               id: 'type',
               header: t('Type'),
-              cell: (announcement) => (
-                <StatusBadge
-                  label={
-                    typeOptions.find((opt) => opt.value === announcement.type)
-                      ?.label
-                  }
-                  variant={
-                    typeOptions.find((opt) => opt.value === announcement.type)
-                      ?.badgeVariant ?? 'neutral'
-                  }
-                  copyable={false}
-                />
-              ),
+              cell: (announcement) => {
+                const option =
+                  typeOptions.find((opt) => opt.value === announcement.type) ??
+                  typeOptions[0]
+                return (
+                  <StatusBadge
+                    label={t(option.label)}
+                    variant={option.badgeVariant}
+                    copyable={false}
+                  />
+                )
+              },
             },
             {
               id: 'extra',
@@ -515,53 +523,83 @@ export function AnnouncementsSection({
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name='type'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('Type')}</FormLabel>
-                  <Select
-                    items={typeOptions.map((option) => ({
-                      value: option.value,
-                      label: (
-                        <div className='flex items-center gap-2'>
-                          <div
-                            className={`h-3 w-3 rounded-full ${option.color}`}
+            <div className='grid gap-4 sm:grid-cols-2'>
+              <FormField
+                control={form.control}
+                name='type'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Type')}</FormLabel>
+                    <Select
+                      items={typeOptions.map((option) => ({
+                        value: option.value,
+                        label: (
+                          <div className='flex items-center gap-2'>
+                            <div
+                              className={`h-3 w-3 rounded-full ${option.color}`}
+                            />
+                            {t(option.label)}
+                          </div>
+                        ),
+                      }))}
+                      onValueChange={field.onChange}
+                      value={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger className='w-full'>
+                          <SelectValue
+                            placeholder={t('Select announcement type')}
                           />
-                          {option.label}
-                        </div>
-                      ),
-                    }))}
-                    onValueChange={field.onChange}
-                    value={field.value}
-                  >
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent alignItemWithTrigger={false}>
+                        <SelectGroup>
+                          {typeOptions.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              <div className='flex items-center gap-2'>
+                                <div
+                                  className={`h-3 w-3 rounded-full ${option.color}`}
+                                />
+                                {t(option.label)}
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='confirmDelay'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Confirmation delay (seconds)')}</FormLabel>
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue
-                          placeholder={t('Select announcement type')}
-                        />
-                      </SelectTrigger>
+                      <Input
+                        {...field}
+                        type='number'
+                        inputMode='numeric'
+                        min={0}
+                        step={1}
+                        required
+                        value={field.value ?? ''}
+                        onChange={(e) =>
+                          field.onChange(
+                            e.target.value === ''
+                              ? undefined
+                              : e.target.valueAsNumber
+                          )
+                        }
+                      />
                     </FormControl>
-                    <SelectContent alignItemWithTrigger={false}>
-                      <SelectGroup>
-                        {typeOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            <div className='flex items-center gap-2'>
-                              <div
-                                className={`h-3 w-3 rounded-full ${option.color}`}
-                              />
-                              {option.label}
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
             <FormField
               control={form.control}
               name='extra'

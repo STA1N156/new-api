@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
@@ -101,6 +102,7 @@ func GetStatus(c *gin.Context) {
 		"api_info_enabled":       cs.ApiInfoEnabled,
 		"uptime_kuma_enabled":    cs.UptimeKumaEnabled,
 		"announcements_enabled":  cs.AnnouncementsEnabled,
+		"announcement_stream":    true,
 		"scrolling_announcement": cs.ScrollingAnnouncement,
 		"faq_enabled":            cs.FAQEnabled,
 
@@ -170,6 +172,37 @@ func GetStatus(c *gin.Context) {
 		"data":    data,
 	})
 	return
+}
+
+// StreamAnnouncements sends only change signals. The existing status endpoint
+// remains the source for published content and visibility settings.
+func StreamAnnouncements(c *gin.Context) {
+	changed := model.AnnouncementChanges()
+	presetChanges := model.PresetChanges()
+	c.Header("Content-Type", "text/event-stream")
+	c.Header("Cache-Control", "no-store")
+	c.Header("X-Accel-Buffering", "no")
+	ticker := time.NewTicker(30 * time.Second)
+	defer ticker.Stop()
+	frame := "retry: 10000\n\n"
+	for {
+		if _, err := c.Writer.WriteString(frame); err != nil {
+			return
+		}
+		c.Writer.Flush()
+		select {
+		case <-c.Request.Context().Done():
+			return
+		case <-presetChanges:
+			presetChanges = model.PresetChanges()
+			frame = "event: presets\ndata: changed\n\n"
+		case <-changed:
+			changed = model.AnnouncementChanges()
+			frame = "data: changed\n\n"
+		case <-ticker.C:
+			frame = ": keep-alive\n\n"
+		}
+	}
 }
 
 func GetNotice(c *gin.Context) {
